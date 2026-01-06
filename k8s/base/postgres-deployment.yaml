@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: abs-postgres
+  labels:
+    app: abs-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: abs-postgres
+  template:
+    metadata:
+      labels:
+        app: abs-postgres
+    spec:
+      containers:
+        - name: abs-postgres
+          image: postgres:15
+          env:
+            - name: POSTGRES_DB
+              value: "ABS_DB"
+            - name: POSTGRES_USER
+              value: "postgres"
+            - name: POSTGRES_PASSWORD
+              value: "password"
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: pgdata
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: abs-postgres
+  labels:
+    app: abs-postgres
+spec:
+  selector:
+    app: abs-postgres
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP

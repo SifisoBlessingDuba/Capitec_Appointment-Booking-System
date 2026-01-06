@@ -1,0 +1,133 @@
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Simple reset + variables */
+:root {
+  --bg: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --capitec-red: #e21b1b;
+  --capitec-red-dark: #b31616;
+  --capitec-yellow: #ffd200;
+  --capitec-blue: #2f70ef;
+  --capitec-green: #1eae33;
+}
+
+* { box-sizing: border-box }
+html,body,#app { height: 100% }
+body { 
+  margin: 0; 
+  background: var(--bg); 
+  color: var(--text); 
+  font-family: Helvetica, Arial, sans-serif }
+
+a {
+  font-weight: 500;
+  color: #646cff;
+  text-decoration: inherit;
+}
+a:hover {
+  color: #535bf2;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  background-color: #1a1a1a;
+  cursor: pointer;
+  transition: border-color 0.25s;
+}
+button:hover {
+  border-color: #646cff;
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+.card {
+  padding: 2em;
+}
+
+#app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color: #213547;
+    background-color: #ffffff;
+  }
+  a:hover {
+    color: #747bff;
+  }
+  button {
+    background-color: #f9f9f9;
+  }
+}
+
+/* Responsive - mobile friendly defaults */
+@media (max-width: 768px) {
+  #app { padding: 1rem; }
+  .card { padding: 1rem; }
+  h1 { font-size: 2em; }
+  button, .btn { width: 100%; display: block; margin: 8px 0; }
+  /* make search rows and hero stack */
+  .search-row, .hero { flex-direction: column; gap: 12px; align-items: stretch }
+  .hero-content, .hero-visual { width: 100%; }
+  /* tables become stacked on mobile */
+  table { width: 100%; display: block; }
+  table tr { display: block; margin-bottom: 10px; }
+  table td { display: block; width: 100%; box-sizing: border-box; padding: 6px 0; border-bottom: none }
+  .user-details .key { width: 100%; font-weight: 700 }
+  .user-details .val { width: 100%; }
+  /* appointment grid -> single column */
+  .appt-grid { grid-template-columns: 1fr !important }
+  .appt-kv { grid-template-columns: 1fr; }
+  /* branch cards stack */
+  .branch-card { flex-direction: column; align-items: flex-start }
+  /* modals fit screen */
+  .modal { max-width: 92%; margin: 0 8px }
+}
+
+@media (max-width: 480px) {
+  :root { font-size: 14px }
+  #app { padding: 0.75rem }
+  h1 { font-size: 1.6em }
+  .small-logo { width: 32px }
+  .header-icon { height: 32px }
+  .initial { width: 72px; height: 72px; font-size: 32px }
+  .btn { padding: 10px; }
+}

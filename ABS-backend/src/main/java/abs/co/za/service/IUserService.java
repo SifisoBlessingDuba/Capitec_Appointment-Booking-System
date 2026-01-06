@@ -1,0 +1,15 @@
+package abs.co.za.service;
+
+import abs.co.za.dto.userDto.UserLoginRequestDto;
+import abs.co.za.dto.userDto.UserRequestDto;
+import abs.co.za.dto.userDto.UserResponseDto;
+
+import java.util.List;
+
+public interface IUserService {
+    UserResponseDto save(UserRequestDto dto);
+    UserResponseDto update(UserRequestDto dto);
+    UserResponseDto findById(String id);
+    List<UserResponseDto> findAll();
+    UserResponseDto verifyLogin(UserLoginRequestDto loginDto);
+}

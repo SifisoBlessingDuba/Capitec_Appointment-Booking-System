@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+	name: abs-frontend
+	labels:
+		app: abs-frontend
+spec:
+	selector:
+		app: abs-frontend
+	ports:
+		- protocol: TCP
+			port: 80
+			targetPort: 80
+	type: NodePort
+	# NodePort will be assigned by the cluster; you can set nodePort: 30080 if you want fixed port
