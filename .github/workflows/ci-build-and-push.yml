@@ -10,7 +10,7 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
     env:
-      IMAGE_NAMESPACE: ${{ github.repository_owner }}
+      IMAGE_NAMESPACE: ${{ toLower(github.repository_owner) }}
 
     steps:
       - name: Checkout
