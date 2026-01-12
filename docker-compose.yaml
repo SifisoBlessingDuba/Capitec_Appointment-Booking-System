@@ -31,7 +31,6 @@ services:
     depends_on:
       - postgres
 
-# Optional frontend service template (uncomment and adjust if you want to run frontend via docker-compose)
   frontend:
     build:
       context: ./ABS_Frontend
@@ -40,7 +39,7 @@ services:
     container_name: abs-frontend
     restart: unless-stopped
     ports:
-      - "3001:80" # map host 3001 to container 80 (nginx)
+      - "3001:80" 
     environment:
       VITE_API_BASE_URL: http://backend:8080
     depends_on:

@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import auth from './auth'
 import Landing from '../components/Landing.vue'
 import Login from '../components/Login.vue'
 import Signup from '../components/Signup.vue'
@@ -23,17 +24,24 @@ const router = createRouter({
 // simple auth guard: redirect to /login when no token is present
 const publicPaths = ['/login', '/signup', '/appointments', '/forgot', '/profile']
 router.beforeEach((to, _from, next) => {
-    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null
-    let hasUser = false
-    try {
-        const u = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem('user') || 'null') : null
-    hasUser = !!(u && (u.userId || u.id || u._id || u.UUID || u.uuid))
-    } catch { hasUser = false }
-    console.debug('router guard check', { to: to.path, token: !!token, hasUser })
-    if (!token && !hasUser && !publicPaths.includes(to.path)) {
-        return next('/login')
-    }
-    next()
+        const token = auth.getToken()
+        let hasUser = false
+        try {
+                const u = auth.getUser()
+                hasUser = !!(u && (u.userId || u.id || u._id || u.UUID || u.uuid))
+        } catch { hasUser = false }
+        console.debug('router guard check', { to: to.path, token: !!token, hasUser })
+        if (!token && !hasUser && !publicPaths.includes(to.path)) {
+                return next('/login')
+        }
+        next()
 })
+
+// react to global logout events
+if (typeof window !== 'undefined') {
+    window.addEventListener('auth:logout', () => {
+        try { router.push('/login') } catch {}
+    })
+}
 
 export default router

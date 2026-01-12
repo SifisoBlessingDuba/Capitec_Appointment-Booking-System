@@ -47,6 +47,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../services/api'
+import auth from '../services/auth'
 import logo from '../assets/images/Logo.png'
 
 interface LoginForm { email: string; password: string }
@@ -66,19 +67,34 @@ async function submit() {
     try {
         const res = await api.post('/user/login', form.value)
         console.debug('login response', res)
-        // store token if present
-        try { if (res?.data?.token) localStorage.setItem('token', res.data.token) } catch {}
-        // backend may return the user as res.data.user or directly as res.data
-        const userObj = res?.data?.user || (res?.data && typeof res.data === 'object' ? res.data : null)
+        // store token + user via auth helper
+        // backend may return a raw token string (res.data === string) or an object { token, user }
+        let token: string | null = null
+        let userObj: any = null
+        if (res && typeof res.data === 'string') {
+            token = res.data
+        } else {
+            token = res?.data?.token || null
+            userObj = res?.data?.user || (res?.data && typeof res.data === 'object' ? res.data : null)
+        }
         if (userObj) {
             const uid = userObj?.userId || userObj?.id || userObj?._id || userObj?.UUID || userObj?.uuid || null
             if (uid) userObj.userId = uid
-            try { localStorage.setItem('user', JSON.stringify(userObj)) } catch {}
         }
-        await router.push('/')
+    console.debug('storing auth token, userObj=', !!userObj)
+    auth.setAuth(token, userObj)
+    // ensure auto-logout scheduled and navigate home
+    auth.scheduleAutoLogout()
+    await router.push('/')
     } catch (e: any) {
         console.error('login error', e)
-        error.value = e?.response?.data?.message || 'Login failed'
+        // backend may return a plain string message or an object { message }
+        const backendData = e?.response?.data
+        if (typeof backendData === 'string') {
+            error.value = backendData
+        } else {
+            error.value = backendData?.message || 'Login failed'
+        }
     } finally {
         loading.value = false
     }
