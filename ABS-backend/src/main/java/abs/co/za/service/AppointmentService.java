@@ -58,7 +58,6 @@ public class AppointmentService implements IAppointmentService {
         }
         Appointment existing = appointmentRepository.findById(dto.getTimeSlotId())
                 .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
-        // Only allow update of reason and timeSlot (if available)
         if (!existing.getTimeSlot().getId().equals(dto.getTimeSlotId())) {
             TimeSlot newSlot = timeSlotRepository.findByIdAndIsAvailableTrue(dto.getTimeSlotId())
                     .orElseThrow(() -> new IllegalStateException("New TimeSlot not available"));
@@ -69,7 +68,6 @@ public class AppointmentService implements IAppointmentService {
             existing.setTimeSlot(newSlot);
         }
         existing.setReason(dto.getReason());
-        // Validate timeslot is not in the past
         TimeSlot timeSlot = timeSlotRepository.findById(dto.getTimeSlotId()).orElseThrow(() -> new IllegalArgumentException("Invalid timeslot ID"));
         if (timeSlot.getStartTime().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Cannot select a timeslot in the past.");
@@ -110,10 +108,9 @@ public class AppointmentService implements IAppointmentService {
         abs.co.za.domain.Service service = serviceRepository.findById(dto.getServiceId())
                 .orElseThrow(() -> new IllegalArgumentException("Service not found"));
 
-        // Try to find the timeslot in the database, otherwise create and save it
+
         TimeSlot timeSlot = timeSlotRepository.findById(dto.getTimeSlotId()).orElse(null);
         if (timeSlot == null) {
-            // Assume frontend sends startTime, endTime, and isAvailable in the DTO (extend DTO if needed)
             if (dto.getStartTime() == null || dto.getEndTime() == null) {
                 throw new IllegalArgumentException("Start and end time must be provided for new timeslots.");
             }
@@ -136,7 +133,6 @@ public class AppointmentService implements IAppointmentService {
         if (timeSlot.getStartTime().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Cannot select a timeslot in the past.");
         }
-        // Mark timeslot as unavailable
         timeSlot.setIsAvailable(false);
         timeSlotRepository.save(timeSlot);
         return Appointment.builder()

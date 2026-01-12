@@ -76,7 +76,7 @@ public class TimeSlotService implements ITimeSlotService {
                 .endTime(dto.getEndTime())
                 .isAvailable(dto.getIsAvailable())
                 .build();
-        // Validate timeslot is within branch working hours
+
         Branch branch = branchRepository.findById(dto.getBranchId())
                 .orElseThrow(() -> new IllegalArgumentException("Branch not found for timeslot"));
         if (!WorkingHourUtil.isTimeSlotWithinWorkingHours(branch, dto.getStartTime(), dto.getEndTime())) {

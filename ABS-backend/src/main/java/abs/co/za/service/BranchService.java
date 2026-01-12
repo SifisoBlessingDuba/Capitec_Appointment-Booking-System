@@ -48,7 +48,6 @@ public class BranchService implements IBranchService {
             throw new IllegalArgumentException("User creation failed due to invalid data.");
         }
         Branch saved = branchRepository.save(branch);
-        // Auto-generate 30-min time slots for the next 7 days for each working day
         List<TimeSlot> slotsToSave = new java.util.ArrayList<>();
         for (int i = 0; i < 7; i++) {
             LocalDate date = LocalDate.now().plusDays(i);
@@ -71,7 +70,6 @@ public class BranchService implements IBranchService {
     }
 
     private BranchResponseDto mapToResponseDto(Branch branch) {
-        // For demo, services is left empty. You can fetch and map services if needed.
         return BranchResponseDto.builder()
                 .branchId(branch.getBranchID())
                 .branchName(branch.getBranchName())

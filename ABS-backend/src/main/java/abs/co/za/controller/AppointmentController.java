@@ -3,7 +3,6 @@ package abs.co.za.controller;
 import abs.co.za.dto.appointmentDto.AppointmentRequestDto;
 import abs.co.za.dto.appointmentDto.AppointmentResponseDto;
 import abs.co.za.service.AppointmentService;
-import abs.co.za.service.IAppointmentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;

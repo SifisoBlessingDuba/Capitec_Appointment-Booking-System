@@ -15,7 +15,7 @@ public class BranchResponseDto {
     private String address;
     private String phoneNumber;
     private String email;
-    private List<WorkingHour> workingHours; // List of working hours
-    private List<ServiceResponseDto> services; // List of service details
-    private List<String> serviceIds; // List of service IDs for frontend reference
+    private List<WorkingHour> workingHours;
+    private List<ServiceResponseDto> services;
+    private List<String> serviceIds;
 }

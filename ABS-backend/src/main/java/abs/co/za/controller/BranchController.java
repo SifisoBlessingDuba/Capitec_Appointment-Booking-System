@@ -3,7 +3,6 @@ package abs.co.za.controller;
 import abs.co.za.dto.branchDto.BranchRequestDto;
 import abs.co.za.dto.branchDto.BranchResponseDto;
 import abs.co.za.service.BranchService;
-import abs.co.za.service.IBranchService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
