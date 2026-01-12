@@ -12,4 +12,6 @@ public interface IUserService {
     UserResponseDto findById(String id);
     List<UserResponseDto> findAll();
     UserResponseDto verifyLogin(UserLoginRequestDto loginDto);
+    UserResponseDto findByEmail(String email);
+    boolean migratePlainPasswordIfNeeded(String email, String rawPassword);
 }

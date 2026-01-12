@@ -33,14 +33,4 @@ public class ServiceController {
     public ServiceResponseDto save(@RequestBody ServiceRequestDto dto) {
         return serviceService.save(dto);
     }
-//
-//    @PutMapping("/update/{id}")
-//    public ServiceResponseDto update(@PathVariable String id, @RequestBody ServiceRequestDto dto) {
-//        return serviceService.update(dto, id);
-//    }
-//
-//    @DeleteMapping("/delete/{id}")
-//    public void delete(@PathVariable String id) {
-//        serviceService.deleteById(id);
-//    }
 }

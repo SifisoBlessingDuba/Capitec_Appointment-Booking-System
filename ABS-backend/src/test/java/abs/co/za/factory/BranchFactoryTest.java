@@ -19,7 +19,6 @@ class BranchFactoryTest {
         Branch branch = BranchFactory.createBranch(dto);
 
         assertNotNull(branch);
-       // assertNotNull(branch.getBranchID());
         assertEquals("Cape Town Branch", branch.getBranchName());
         assertEquals("123 Loop Street", branch.getAddress());
         assertEquals("0211234567", branch.getPhoneNumber());

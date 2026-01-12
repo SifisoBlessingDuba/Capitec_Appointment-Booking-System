@@ -10,6 +10,6 @@ import java.util.List;
 public class ServiceRequestDto {
     private String name;
     private String description;
-    private List<String> requirements; // List of requirements for the service
+    private List<String> requirements;
 }
 

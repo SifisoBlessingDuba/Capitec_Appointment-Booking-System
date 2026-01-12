@@ -9,26 +9,26 @@ import abs.co.za.repository.IUserRepository;
 import abs.co.za.util.Helper;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class UserService implements IUserService {
 
     private final IUserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserService(IUserRepository userRepository) {
+    public UserService(IUserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public UserResponseDto save(UserRequestDto dto) {
-        // 1.1 Required fields and business rules (uniqueness, etc.)
         if (isBlank(dto.getFirstName()) || isBlank(dto.getLastName()) || isBlank(dto.getEmail()) ||
             isBlank(dto.getPhoneNumber()) || isBlank(dto.getNationalID()) || isBlank(dto.getPassword())) {
             throw new IllegalArgumentException("All required fields must be provided.");
@@ -60,7 +60,8 @@ public class UserService implements IUserService {
         if (!Helper.isValidPassword(dto.getPassword())) {
             throw new IllegalArgumentException("Password does not meet required format.");
         }
-        // Use UserFactory for creation
+        String encodedPassword = passwordEncoder.encode(dto.getPassword());
+        dto.setPassword(encodedPassword);
         User user = UserFactory.createUser(dto);
         if (user == null) {
             throw new IllegalArgumentException("User creation failed due to invalid data.");
@@ -79,18 +80,15 @@ public class UserService implements IUserService {
             throw new IllegalArgumentException("User not found or already deleted.");
         }
         User existing = existingOpt.get();
-        // Only allow update of allowed fields
         if (!Helper.isValidEmail(dto.getEmail())) {
             throw new IllegalArgumentException("Invalid email format.");
         }
         if (!Helper.isValidPhone(dto.getPhoneNumber())) {
             throw new IllegalArgumentException("Invalid phone number.");
         }
-        // National ID and createdAt cannot be updated
         if (!existing.getNationalID().equals(dto.getNationalID())) {
             throw new IllegalArgumentException("National ID cannot be updated.");
         }
-        // Password regex validation
         if (!Helper.isValidPassword(dto.getPassword())) {
             throw new IllegalArgumentException("Password does not meet required format.");
         }
@@ -124,15 +122,35 @@ public class UserService implements IUserService {
         if (isBlank(loginDto.getEmail()) || isBlank(loginDto.getPassword())) {
             throw new IllegalArgumentException("Email and password are required.");
         }
-        // Query the database for a user with matching email and password
-        Optional<User> userOpt = userRepository.findAll().stream()
-            .filter(u -> u.getEmail().equals(loginDto.getEmail()) && u.getPassword().equals(loginDto.getPassword()))
-            .findFirst();
+        Optional<User> userOpt = userRepository.findByEmail(loginDto.getEmail());
         if (userOpt.isPresent()) {
-            return mapToResponseDto(userOpt.get());
-        } else {
-            throw new IllegalArgumentException("Invalid email or password.");
+            User user = userOpt.get();
+            if (passwordEncoder.matches(loginDto.getPassword(), user.getPassword())) {
+                return mapToResponseDto(user);
+            }
         }
+        throw new IllegalArgumentException("Invalid email or password.");
+    }
+
+    @Override
+    public UserResponseDto findByEmail(String email) {
+        return userRepository.findByEmail(email).map(this::mapToResponseDto).orElse(null);
+    }
+
+    @Override
+    public boolean migratePlainPasswordIfNeeded(String email, String rawPassword) {
+        Optional<User> uopt = userRepository.findByEmail(email);
+        if (uopt.isEmpty()) return false;
+        User u = uopt.get();
+        String stored = u.getPassword();
+        if (stored != null && stored.startsWith("$2")) return false;
+        if (stored != null && stored.equals(rawPassword)) {
+            String encoded = passwordEncoder.encode(rawPassword);
+            u.setPassword(encoded);
+            userRepository.save(u);
+            return true;
+        }
+        return false;
     }
 
     private UserResponseDto mapToResponseDto(User user) {

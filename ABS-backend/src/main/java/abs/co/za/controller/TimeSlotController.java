@@ -2,7 +2,6 @@ package abs.co.za.controller;
 
 import abs.co.za.dto.timeSlotDto.TimeSlotRequestDto;
 import abs.co.za.dto.timeSlotDto.TimeSlotResponseDto;
-import abs.co.za.service.ITimeSlotService;
 import abs.co.za.service.TimeSlotService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;

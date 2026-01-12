@@ -9,15 +9,26 @@ import java.util.UUID;
 public class UserFactory {
 
     public static User createUser(UserRequestDto dto) {
-        if (Helper.isNullOrEmpty(dto.getFirstName()) ||
-                Helper.isNullOrEmpty(dto.getLastName()) ||
-                !Helper.isValidEmail(dto.getEmail()) ||
-                !Helper.isValidPhone(dto.getPhoneNumber()) ||
-                !Helper.isValidIdNumber(dto.getNationalID()) ||
-                !Helper.isValidPassword(dto.getPassword())) {
+        if (Helper.isNullOrEmpty(dto.getFirstName())) {
+            System.out.println("[UserFactory] First name is null or empty");
             return null;
         }
-
+        if (Helper.isNullOrEmpty(dto.getLastName())) {
+            System.out.println("[UserFactory] Last name is null or empty");
+            return null;
+        }
+        if (!Helper.isValidEmail(dto.getEmail())) {
+            System.out.println("[UserFactory] Invalid email: " + dto.getEmail());
+            return null;
+        }
+        if (!Helper.isValidPhone(dto.getPhoneNumber())) {
+            System.out.println("[UserFactory] Invalid phone: " + dto.getPhoneNumber());
+            return null;
+        }
+        if (!Helper.isValidIdNumber(dto.getNationalID())) {
+            System.out.println("[UserFactory] Invalid national ID: " + dto.getNationalID());
+            return null;
+        }
         String uuid = UUID.randomUUID().toString();
         return User.builder()
                 .uuid(uuid)

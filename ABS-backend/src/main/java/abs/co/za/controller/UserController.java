@@ -2,20 +2,28 @@ package abs.co.za.controller;
 
 import abs.co.za.dto.userDto.UserRequestDto;
 import abs.co.za.dto.userDto.UserResponseDto;
-import abs.co.za.dto.userDto.UserLoginRequestDto;
+import abs.co.za.dto.userDto.LoginRequestDto;
 import abs.co.za.service.UserService;
+import abs.co.za.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/user")
 public class UserController {
     private final UserService userService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
 
     @Autowired
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
         this.userService = userService;
+        this.authenticationManager = authenticationManager;
+        this.jwtUtil = jwtUtil;
     }
 
     @PostMapping("/create")
@@ -34,7 +42,17 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public UserResponseDto login(@RequestBody UserLoginRequestDto loginRequestDto) {
-        return userService.verifyLogin(loginRequestDto);
+    public ResponseEntity<?> login(@RequestBody LoginRequestDto loginRequestDto) {
+        try {
+            try { userService.migratePlainPasswordIfNeeded(loginRequestDto.getEmail(), loginRequestDto.getPassword()); } catch (Exception ignored) {}
+            authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(loginRequestDto.getEmail(), loginRequestDto.getPassword())
+            );
+            String token = jwtUtil.generateToken(loginRequestDto.getEmail());
+            UserResponseDto user = userService.findByEmail(loginRequestDto.getEmail());
+            return ResponseEntity.ok().body(java.util.Map.of("token", token, "user", user));
+        } catch (AuthenticationException e) {
+            return ResponseEntity.status(401).body("Invalid credentials");
+        }
     }
 }
