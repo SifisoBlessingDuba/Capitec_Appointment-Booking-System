@@ -23,4 +23,6 @@ public interface IServiceRepository extends JpaRepository<@NonNull Service, @Non
     @Override
     @NonNull
     List<Service> findAll();
+
+    boolean existsByName(String name);
 }

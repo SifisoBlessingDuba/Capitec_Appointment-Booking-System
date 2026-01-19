@@ -18,3 +18,20 @@ spring:
     user:
       name: admin
       password: admin123
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: SifisoDuba
+    password: ohvp fqqw xxsq ttrz
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# JWT configuration - set a stable secret in production via env var or external config
+jwt:
+  # NOTE: replace this with a secure value in production
+  secret: "ChangeThisDevSecretToAStrongRandomValue"

@@ -23,4 +23,6 @@ public interface IBranchRepository extends JpaRepository<@NonNull Branch, @NonNu
     @Override
     @NonNull
     List<Branch> findAll();
+
+    boolean existsByBranchName(String branchName);
 }

@@ -1,52 +1,91 @@
 <template>
   <div class="appointments-root">
+    <!-- PAGE HEADER (profile-like) -->
     <header class="appointments-header">
-      <div style="display:flex;align-items:center;gap:12px">
+      <div class="header-left">
         <img src="/src/assets/images/Icon.png" alt="appointments" class="header-icon" />
-        <h2>My Appointments</h2>
+        <div>
+          <h2 class="page-title">My Appointments</h2>
+          <p class="page-subtitle">Manage your booked services</p>
+        </div>
       </div>
       <button class="btn secondary" @click="goBack">Back</button>
     </header>
 
-    <div class="appointments-body">
+    <!-- MAIN CARD (same feel as profile) -->
+    <section class="appointments-card">
       <p v-if="!userId" class="muted">You must be signed in to view your appointments.</p>
-      <div v-if="loading">Loading...</div>
+      <div v-if="loading">Loading appointments…</div>
       <div v-if="error" class="text-red">{{ error }}</div>
+      <div v-if="successMsg" class="text-green">{{ successMsg }}</div>
 
-      <div v-if="enriched.length" class="appt-grid">
-        <div v-for="a in enriched" :key="a.id || a._id || a.appointmentId" class="appt-card card">
-          <div class="appt-kv">
-            <!-- Appointment ID intentionally hidden from UI -->
-            <div class="k">Service</div>
-            <div class="v">{{ a.serviceDisplay }}</div>
-            <div class="k">Branch</div>
-            <div class="v">{{ a.branchDisplay }} <div class="muted" style="margin-top:4px">{{ a.branchAddress || a.address || '' }} {{ a.branchPhone ? '• ' + a.branchPhone : '' }}</div></div>
-            <div class="k">Time</div>
-            <div class="v">{{ a.timeDisplay }}</div>
-            <div class="k">Reason</div>
-            <div class="v">{{ a.reason || '—' }}</div>
-            <div class="k">Created</div>
-            <div class="v muted">{{ fmtDate(a.createdAt || a.created || a.created_at) }}</div>
+      <!-- LIST -->
+      <div v-if="enriched.length" class="appointments-list">
+        <div
+          v-for="a in enriched"
+          :key="a.id || a._id || a.appointmentId"
+          class="appointment-row"
+        >
+          <!-- SERVICE + BRANCH -->
+          <div class="col service">
+            <div class="value strong">{{ a.serviceDisplay }}</div>
+            <div class="muted small">{{ a.branchDisplay }}</div>
+          </div>
+
+          <!-- TIME -->
+          <div class="col time">
+            <div class="value">{{ a.timeDisplay }}</div>
+          </div>
+
+          <!-- REASON -->
+          <div class="col reason">
+            <div class="value">{{ a.reason || '—' }}</div>
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="col actions">
+            <button class="icon-btn" @click="openEdit(a)">
+              <font-awesome-icon icon="pen" />
+            </button>
+            <button
+              class="icon-btn danger"
+              @click="confirmDelete(a)"
+              :disabled="deletingId === getAppointmentId(a)"
+            >
+              <font-awesome-icon icon="trash" />
+            </button>
           </div>
         </div>
       </div>
 
-      <div v-else-if="!loading">No appointments found.</div>
-    </div>
-    
-    <div class="appointments-footer" style="max-width:720px;margin:18px auto 40px;padding:12px;border-top:1px solid #eee">
+      <div v-else-if="!loading" class="muted">No appointments found.</div>
+    </section>
+
+    <!-- FOOTER INFO -->
+    <footer class="appointments-footer">
       <h3>How to cancel a timeslot</h3>
       <p>
-        If you need to cancel a booked timeslot, please do so at least one hour before the scheduled start time.
-        To cancel, send an email to <strong>ABS@Capitecbank.co.za</strong> with the branch name, date and time of the timeslot you wish to cancel and any booking reference you have.
-        Cancellations requested less than one hour before the start time may not be accepted.
+        Please cancel at least one hour before the scheduled time.
+        Email <strong>ABS@Capitecbank.co.za</strong> with the branch name, date and time.
       </p>
-    </div>
+    </footer>
+
+    <!-- EDIT MODAL -->
+    <BookAppointment
+      v-if="showEditModal"
+      :branch="branchForEdit"
+      :editMode="true"
+      :appointment="editAppointment"
+      @close="showEditModal = false"
+      @booked="onEdited"
+    />
   </div>
 </template>
 
+
+
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import api from '../services/api'
 
 const appointments = ref<Array<any>>([])
@@ -56,7 +95,42 @@ const branchMap = ref<Record<string,string>>({})
 const timeslotMap = ref<Record<string,string>>({})
 const loading = ref(false)
 const error = ref('')
+const deletingId = ref<string | null>(null)
 let userId = ''
+// edit modal state
+import BookAppointment from './BookAppointment.vue'
+const showEditModal = ref(false)
+const editAppointment = ref<any | null>(null)
+const successMsg = ref<string | null>(null)
+
+function openEdit(a: any) {
+  // prefer the original appointment object from `appointments` (not the enriched wrapper)
+  const id = getAppointmentId(a)
+  let orig = null
+  if (id) orig = appointments.value.find((ap: any) => (ap.id || ap._id || ap.appointmentId) === id)
+  editAppointment.value = orig || a
+  showEditModal.value = true
+}
+
+function getAppointmentId(a: any) {
+  return a?.id || a?._id || a?.appointmentId || a?._id || null
+}
+
+const branchForEdit = computed(() => {
+  const a = editAppointment.value
+  if (!a) return null
+  const bid = a.branchId || a.branch || null
+  const bname = a.branchName || a.branchDisplay || bid || ''
+  return { branchId: bid, branchName: bname, address: a.branchAddress || a.address || '', phoneNumber: a.branchPhone || a.phone || '', email: a.branchEmail || a.email || '' }
+})
+
+async function onEdited() {
+  showEditModal.value = false
+  // refresh appointments after edit
+  await loadAppointments()
+  successMsg.value = 'Appointment updated.'
+  setTimeout(() => { successMsg.value = null }, 3000)
+}
 
 function resolveUserId(storedUser: any) {
   return storedUser?.UUID || storedUser?.userId || storedUser?.id || storedUser?._id || storedUser?.uuid || ''
@@ -210,33 +284,109 @@ function buildEnriched(items: any[]) {
   })
 }
 
-function fmtDate(v: any) {
-  if (!v) return '—'
+// fmtDate removed (not used) to satisfy linting
+
+async function confirmDelete(a: any) {
+  const id = getAppointmentId(a)
+  if (!id) {
+    alert('Unable to determine appointment id')
+    return
+  }
+  const ok = window.confirm('Are you sure you want to delete this appointment?')
+  if (!ok) return
+  await deleteAppointment(id)
+}
+
+async function deleteAppointment(appointmentId: string) {
   try {
-    const d = new Date(v)
-    if (isNaN(d.getTime())) return String(v)
-    return d.toLocaleString()
-  } catch {
-    return String(v)
+    deletingId.value = appointmentId
+    await api.delete(`/appointment/delete-by/${appointmentId}`)
+    // refresh list after successful delete
+    await loadAppointments()
+  } catch (e: any) {
+    console.error('Failed to delete appointment', e)
+    error.value = e?.response?.data?.message || 'Failed to delete appointment'
+  } finally {
+    deletingId.value = null
   }
 }
 </script>
 
 <style scoped>
-.appointments-root{padding:20px;max-width:920px;margin:20px auto}
-.appointments-header{display:flex;align-items:center;justify-content:space-between}
-.appt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
-.appt-card{padding:12px;border-radius:8px;border:1px solid #eee;background:#fff}
-.appt-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.appt-title{font-weight:600}
-.appt-branch{color:#666;font-size:0.9rem}
-.appt-time{margin-top:8px;color:#333}
-.appt-reason{margin-top:8px;color:#444;font-size:0.95rem}
-.header-icon{height:40px;border-radius:8px;object-fit:cover}
-.appt-kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;align-items:start}
-.appt-kv .k{color:#666;font-size:0.9rem}
-.appt-kv .v{font-size:0.95rem}
+:root{
+  --card-bg: #ffffff;
+  --muted: #6b7280;
+  --accent: var(--capitec-blue,#0066cc);
+  --surface-shadow: 0 10px 30px rgba(12,18,38,0.06);
+  --danger: #c82333;
+}
+
+.appointments-root{
+  padding:28px 20px;
+  max-width:1100px;
+  margin:18px auto;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+  color:#0f1724;
+}
+
+/* Header */
+.appointments-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-icon{height:48px;border-radius:12px}
+.page-title{margin:0;font-size:22px;font-weight:700}
+.page-subtitle{margin:2px 0 0;font-size:13px;color:var(--muted)}
+
+/* Main card */
+.appointments-card{background:var(--card-bg);border-radius:12px;padding:16px;border:1px solid rgba(15,23,42,0.04);box-shadow:var(--surface-shadow)}
+
+/* list */
+.appointments-list{display:flex;flex-direction:column;margin-top:8px}
+
+/* row */
+.appointment-row{display:grid;grid-template-columns:2.2fr 1.5fr 1.7fr 0.9fr;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(15,23,42,0.03);gap:8px}
+.appointment-row:hover{background:linear-gradient(90deg, rgba(2,6,23,0.02), rgba(255,255,255,0));}
+.appointment-row:last-child{border-bottom:none}
+
+.col{display:flex;flex-direction:column}
+.col.service .strong{font-weight:700}
+.col .muted{color:var(--muted);font-size:13px}
+.col.time .value{font-weight:600}
+.col.reason .value{color:#111827}
+
+.col.actions{display:flex;justify-content:flex-end;gap:8px}
+.icon-btn{background:#fff;border:1px solid #eef4ff;padding:8px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn:hover{box-shadow:0 8px 20px rgba(2,6,23,0.06)}
+.icon-btn.danger{background:linear-gradient(180deg, rgba(200,25,51,0.06), #fff);border-color:rgba(200,25,51,0.12)}
+
+.text-red{color:var(--danger)}
+.text-green{color:#059669}
+
+.appointments-footer{margin-top:18px;padding:14px 0;color:var(--muted)}
+
+/* small/util */
+.value{font-size:14px;color:#111827}
+.value.strong{font-weight:600}
+.small{font-size:12px}
+.muted{color:var(--muted)}
+
+/* action buttons (fallbacks) */
+.icon-btn{border:1px solid #e5e7eb;background:#ffffff;border-radius:8px;padding:6px 8px}
+.icon-btn:hover{background:#f3f4f6}
+.icon-btn.danger{color:var(--danger)}
+
+/* footer tweaks */
+.appointments-footer{max-width:720px;margin:28px auto 40px;padding-top:16px;border-top:1px solid #e5e7eb}
+.appointments-footer h3{margin:0 0 6px;font-size:16px}
+
 .text-red{color:#b00020}
-.muted{color:#666}
-.btn.secondary{border:1px solid #ddd;padding:8px 12px;border-radius:8px}
+.text-green{color:#047857;margin:10px 16px}
+
+.btn.secondary{border:1px solid #d1d5db;padding:8px 14px;border-radius:10px;background:#ffffff;cursor:pointer}
+
+@media (max-width:880px){
+  .appointments-root{padding:18px}
+  .appointment-row{grid-template-columns:1fr;grid-auto-rows:auto;padding:12px 10px}
+  .col.actions{justify-content:flex-start;margin-top:8px}
+}
+
 </style>

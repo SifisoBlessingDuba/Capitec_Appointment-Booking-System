@@ -11,7 +11,6 @@
         </div>
       </div>
       <div class="profile-area" v-else>
-        <!-- no profile data available -->
       </div>
     </header>
 
@@ -28,7 +27,6 @@
         </div>
       </div>
       <div class="hero-visual">
-        <!-- visual removed per request -->
       </div>
     </section>
 
@@ -39,7 +37,7 @@
           <div class="branch-left">
             <h4 class="branch-name">{{ branch.branchName }}</h4>
             <div class="muted">{{ branch.address }}</div>
-            <div class="muted" style="margin-top:8px"><strong>Phone:</strong> {{ branch.phoneNumber || '—' }}  • <strong>Email:</strong>  {{ branch.email }}</div>
+            <div class="muted" style="margin-top:8px"><strong>Phone:</strong> {{ branch.phoneNumber }}  • <strong>Email:</strong>  {{ branch.email }}</div>
           </div>
           <div class="branch-right">
             <div class="slots">Next available: <strong>{{ branch.nextAvailable }}</strong></div>
@@ -65,7 +63,6 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-// logo moved to profile page
 import BranchView from './BranchView.vue'
 import BookAppointment from './BookAppointment.vue'
 import ViewMyAppointments from './ViewMyAppointments.vue'
@@ -84,7 +81,6 @@ interface Branch {
 }
 
 const query = ref('')
-// read persisted user from localStorage (if available)
 const user = ref<any | null>(null)
 try {
   const raw = localStorage.getItem('user')
@@ -93,12 +89,10 @@ try {
 
 const displayName = computed(() => {
   if (!user.value) return ''
-  return user.value.name || user.value.firstName || user.value.email || 'User'
+  return user.value.firstName || 'User'
 })
 
 const branches = ref<Branch[]>([])
-
-// sample fallback data used if API fetch fails
 const fallbackBranches: Branch[] = [
 ]
 
@@ -107,10 +101,7 @@ async function loadBranches() {
     const res = await api.get('/branch/find-all')
     const items = Array.isArray(res?.data) ? res.data : (res.data?.branches || [])
     branches.value = items
-  } catch (err) {
-    branches.value = fallbackBranches
-    console.debug('Failed loading branches, using fallback', err)
-  }
+  } catch (err) { branches.value = fallbackBranches }
 }
 
 onMounted(() => { loadBranches() })
@@ -122,7 +113,6 @@ const filteredBranches = computed(() => {
 })
 
 function onSearch() {
-  // search is reactive — computed will update; keep for analytics hook
 }
 
 const selectedBranch = ref2<Branch | null>(null)
@@ -137,6 +127,8 @@ function viewBranch(b: Branch) {
 }
 
 function bookBranch(b: Branch) {
+  // if a branch detail modal is open, close it before opening the book modal
+  showModal.value = false
   bookSelected.value = b
   showBookModal.value = true
 }
@@ -151,46 +143,268 @@ function goProfile() {
 }
 
 function navigateToAppointments() {
-  // navigate to route /appointments
   window.location.href = '/appointments'
 }
-
-// signOut moved to Profile page
-
 </script>
 
 <style scoped>
-.landing-root{font-family:var(--font, Inter, system-ui);color:var(--text);}
-.landing-header{display:flex;align-items:center;justify-content:space-between;padding:20px 32px}
-.logo-wrap{display:flex;align-items:center;gap:12px}
-.logo-img{width:56px;height:auto}
-.brand{font-size:18px;margin:0}
-.nav{display:flex;gap:16px}
-.nav-link{color:var(--muted);text-decoration:none}
-.nav-link.cta{color:var(--capitec-blue);font-weight:700}
-.hero{display:flex;gap:32px;align-items:center;padding:48px;}
-.hero-content{flex:1}
-.hero-title{font-size:28px;margin:0 0 12px}
-.hero-sub{color:var(--muted);margin:0 0 18px}
-.hero-actions{display:flex;gap:12px}
-.btn{padding:12px 18px;border-radius:8px;text-decoration:none}
-.btn.primary{background:var(--capitec-blue);color:#fff}
-.btn.secondary{border:1px solid #ddd;color:var(--text)}
-.hero-visual img{width:240px}
-.features{background:rgba(0,0,0,0.02);padding:36px}
-.section-title{font-size:20px;margin:0 0 18px}
-.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
-.feature{background:#fff;padding:16px;border-radius:10px}
-.branch-grid{display:flex;flex-direction:column;gap:12px}
-.branch-card{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:14px;border-radius:10px;border:1px solid #eee}
-.branch-left{flex:1}
-.branch-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.slots{font-size:13px;color:var(--muted)}
-.card-actions{display:flex;gap:8px}
-.search-row{display:flex;gap:8px;align-items:center;margin-top:12px}
-.search-input{flex:1;padding:10px;border-radius:8px;border:1px solid #ddd}
-.signup-cta{padding:28px;text-align:center}
-.site-footer{padding:20px;text-align:center;color:var(--muted)}
-@media (max-width:768px){.hero{flex-direction:column;text-align:center}.hero-visual img{width:180px}}
-.profile-initial{width:36px;height:36px;border-radius:50%;background:#0066cc;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer}
+:root{
+  --capitec-blue:#0066cc;
+  --capitec-blue-soft:#e8f1fb;
+  --text:#0f172a;
+  --muted:#64748b;
+  --border:#e5e9f2;
+  --bg:#f6f8fc;
+  --card:#ffffff;
+  --shadow:0 8px 24px rgba(15,23,42,0.06);
+}
+
+/* =========================
+   PAGE BASE
+========================= */
+
+.landing-root{
+  min-height:100vh;
+  background:var(--bg);
+  font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto;
+  color:var(--text);
+}
+
+/* =========================
+   HEADER
+========================= */
+
+.landing-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:20px 32px;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+}
+
+.logo-wrap{
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+
+.logo-img{width:48px}
+
+.brand{
+  font-size:18px;
+  font-weight:700;
+  margin:0;
+  color:var(--capitec-blue);
+}
+
+.profile-initial{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:var(--capitec-blue);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,102,204,0.3);
+}
+
+/* =========================
+   HERO SECTION
+========================= */
+
+.hero{
+  display:grid;
+  grid-template-columns:1.2fr 0.8fr;
+  gap:32px;
+  padding:56px 40px;
+  max-width:1200px;
+  margin:0 auto;
+}
+
+.hero-content{
+  background:#fff;
+  padding:36px;
+  border-radius:20px;
+  box-shadow:var(--shadow);
+}
+
+.hero-title{
+  font-size:30px;
+  font-weight:800;
+  margin:0 0 12px;
+}
+
+.hero-sub{
+  font-size:15px;
+  color:var(--muted);
+  margin-bottom:22px;
+  line-height:1.6;
+}
+
+.search-row{
+  display:flex;
+  gap:10px;
+  margin-bottom:14px;
+}
+
+.search-input{
+  flex:1;
+  padding:12px 14px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:#f9fbff;
+}
+
+.search-input:focus{
+  outline:none;
+  border-color:var(--capitec-blue);
+  box-shadow:0 0 0 3px rgba(0,102,204,0.12);
+}
+
+/* Visual placeholder */
+.hero-visual{
+  border-radius:20px;
+  background:linear-gradient(
+    135deg,
+    var(--capitec-blue),
+    #004fa3
+  );
+  box-shadow:0 20px 40px rgba(0,102,204,0.35);
+}
+
+/* =========================
+   BUTTONS
+========================= */
+
+.btn{
+  padding:12px 18px;
+  border-radius:10px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.btn.primary{
+  background:var(--capitec-blue);
+  color:#fff;
+  border:none;
+}
+
+.btn.secondary{
+  background:#fff;
+  border:1px solid var(--border);
+  color:var(--text);
+}
+
+/* =========================
+   FEATURES / BRANCHES
+========================= */
+
+.features{
+  max-width:1200px;
+  margin:0 auto;
+  padding:40px;
+}
+
+.section-title{
+  font-size:22px;
+  font-weight:800;
+  margin-bottom:20px;
+  color:var(--capitec-blue);
+}
+
+.branch-grid{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+/* =========================
+   BRANCH CARD (IMPORTANT)
+========================= */
+
+.branch-card{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:20px;
+  background:var(--card);
+  padding:20px 22px;
+  border-radius:16px;
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+
+.branch-card:hover{
+  transform:translateY(-1px);
+  box-shadow:0 12px 28px rgba(15,23,42,0.08);
+}
+
+.branch-name{
+  margin:0 0 6px;
+  font-size:16px;
+  font-weight:700;
+}
+
+.muted{
+  font-size:13px;
+  color:var(--muted);
+}
+
+.branch-right{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  justify-content:space-between;
+}
+
+.slots{
+  font-size:13px;
+  color:var(--muted);
+}
+
+.card-actions{
+  display:flex;
+  gap:10px;
+}
+
+/* =========================
+   FOOTER
+========================= */
+
+.site-footer{
+  margin-top:60px;
+  padding:24px;
+  text-align:center;
+  font-size:13px;
+  color:var(--muted);
+  border-top:1px solid var(--border);
+  background:#fff;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width:900px){
+  .hero{
+    grid-template-columns:1fr;
+    padding:32px 20px;
+  }
+
+  .features{
+    padding:28px 20px;
+  }
+
+  .branch-card{
+    grid-template-columns:1fr;
+  }
+
+  .branch-right{
+    align-items:flex-start;
+  }
+}
 </style>

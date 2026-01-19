@@ -16,8 +16,8 @@
                 <form @submit.prevent="submit" class="form" aria-label="Login form">
                     <div>
                         <label for="email" class="label">Email</label>
-                        <input id="email" v-model="form.email" name="email" type="text" autocomplete="email"
-                            required class="input" />
+                        <input id="email" v-model="form.email" name="email" type="text" autocomplete="email" required
+                            class="input" />
                     </div>
                     <div>
                         <label for="password" class="label">Password</label>
@@ -37,7 +37,8 @@
                     </div>
                     <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
                 </form>
-                <div class="form-foot">Don't have an account? <router-link to="/signup" class="link">Register</router-link></div>
+                <div class="form-foot">Don't have an account? <router-link to="/signup"
+                        class="link">Register</router-link></div>
             </div>
         </div>
     </div>
@@ -61,14 +62,10 @@ function goForgot() {
 }
 
 async function submit() {
-    console.debug('submit() called', form.value)
     loading.value = true
     error.value = null
     try {
         const res = await api.post('/user/login', form.value)
-        console.debug('login response', res)
-        // store token + user via auth helper
-        // backend may return a raw token string (res.data === string) or an object { token, user }
         let token: string | null = null
         let userObj: any = null
         if (res && typeof res.data === 'string') {
@@ -77,18 +74,11 @@ async function submit() {
             token = res?.data?.token || null
             userObj = res?.data?.user || (res?.data && typeof res.data === 'object' ? res.data : null)
         }
-        if (userObj) {
-            const uid = userObj?.userId || userObj?.id || userObj?._id || userObj?.UUID || userObj?.uuid || null
-            if (uid) userObj.userId = uid
-        }
-    console.debug('storing auth token, userObj=', !!userObj)
-    auth.setAuth(token, userObj)
-    // ensure auto-logout scheduled and navigate home
-    auth.scheduleAutoLogout()
-    await router.push('/')
+        if (userObj) { const uid = userObj?.uuid ; if (uid) userObj.userId = uid }
+        auth.setAuth(token, userObj)
+        auth.scheduleAutoLogout()
+        await router.push('/')
     } catch (e: any) {
-        console.error('login error', e)
-        // backend may return a plain string message or an object { message }
         const backendData = e?.response?.data
         if (typeof backendData === 'string') {
             error.value = backendData
@@ -102,161 +92,208 @@ async function submit() {
 </script>
 
 <style scoped>
-.min-h-screen {
-    min-height: 100vh
-}
-.bg-capitec-red {
-    background-color: var(--capitec-blue)
-}
-.bg-capitec-red-dark {
-    background-color: var(--capitec-red-dark)
-}
-.text-capitec-red {
-    color: var(--capitec-blue)
-}
-.text-capitec-yellow {
-    color: var(--capitec-yellow)
-}
-.ring-capitec-yellow {
-    box-shadow: 0 0 0 3px rgba(255, 210, 0, 0.2)
-}
-
-@media (max-width: 768px) {
-    .md\:w-1\/2 {
-        width: 100%
-    }
-    .hidden.md\:block {
-        display: none
-    }
-    .p-8 {
-        padding: 1.25rem
-    }
-}
+/* =========================
+   PAGE BACKGROUND
+========================= */
 .page-root {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
+    background: #f4f6f8; /* SAME as profile background */
+    padding: 24px;
 }
+
+/* =========================
+   MAIN CARD (same as profile)
+========================= */
 .login-shell {
     width: 100%;
     max-width: 1000px;
-    display: flex;
-    flex-direction: column;
-    background: #fff;
+    background: #ffffff;
     border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
-    overflow: hidden
+    box-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+    display: flex;
+    overflow: hidden;
 }
+
+/* =========================
+   LEFT BRANDING PANEL
+========================= */
 .branding {
+    width: 50%;
     background: var(--capitec-blue);
-    color: white;
-    padding: 32px;
+    color: #ffffff;
+    padding: 48px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between
+    justify-content: space-between;
 }
-/* logo area */
+
 .logo {
     display: flex;
-    gap: 16px;
     align-items: center;
 }
-.logo-image { 
-    width: 120px;
+
+.logo-image {
+    width: 160px;
     height: auto;
-    display: block;
     object-fit: contain;
-    border-radius: 8px;
-    background: transparent;
 }
 
-@media (min-width: 768px) {
-    .logo-image { width: 160px }
-}
-
+/* =========================
+   RIGHT FORM PANEL
+========================= */
 .form-area {
-    padding: 32px
+    width: 50%;
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
+
 .form-title {
-    font-size: 20px;
-    margin: 0 0 18px 0;
-    color: var(--text)
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    color: #101828;
 }
-.label{
-    display: block;
-    font-size: 16px;
+
+/* =========================
+   FORM ELEMENTS
+========================= */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.label {
+    font-size: 14px;
     font-weight: 600;
-    margin-bottom: 8px;
-    color: var(--muted)
+    color: #344054;
+    margin-bottom: 6px;
 }
+
 .input {
     width: 100%;
     padding: 12px 14px;
     border-radius: 10px;
-    border: 1px solid #e6e6e6;
-    font-size: 15px
-}
-.input:focus {
-    outline: none;
-    box-shadow: 0 0 0 4px rgba(255, 210, 0, 0.18);
-    border-color: var(--capitec-red)
-}
-.input:hover {
-    /* prevent hover color changes */
-    border-color: #e6e6e6;
-    background: transparent;
-}
-.form-row { 
-    display:flex; 
-    align-items:center; 
-    justify-content:space-between; 
-    margin:12px 
-}
-.forgot { 
-    font-size:14px; 
-    color:var(--capitec-red); 
-    text-decoration:none 
-}
-.forgot:hover { 
-    text-decoration:underline 
-}
-.btn {
-    width: 100%;
-    padding: 12px 16px;
-    border-radius: 10px;
-    background: var(--capitec-blue);
-    color: white;
-    font-weight: 600;
-    border: none;
-    cursor: pointer
-}
-.btn:disabled {
-    opacity: 0.6
-}
-.form-foot {
-    margin-top: 16px;
-    text-align: center;
-    color: var(--muted)
-}
-.link {
-    color: var(--capitec-blue);
-    text-decoration: none
+    border: 1px solid #d0d5dd;
+    font-size: 15px;
+    transition: all 0.2s ease;
 }
 
-@media (min-width: 768px) {
+.input:focus {
+    outline: none;
+    border-color: var(--capitec-blue);
+    box-shadow: 0 0 0 4px rgba(0, 74, 153, 0.15);
+}
+
+/* =========================
+   FORM ROW (INLINE DETAILS)
+========================= */
+.form-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+/* =========================
+   LINKS
+========================= */
+.forgot {
+    font-size: 14px;
+    color: var(--capitec-blue);
+    text-decoration: none;
+}
+
+.forgot:hover {
+    text-decoration: underline;
+}
+
+/* =========================
+   BUTTON
+========================= */
+.btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--capitec-blue);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.btn:hover {
+    background: #003a7a;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* =========================
+   FOOTER TEXT
+========================= */
+.form-foot {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 14px;
+    color: #667085;
+}
+
+.link {
+    color: var(--capitec-blue);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+/* =========================
+   ERROR
+========================= */
+.text-red-600 {
+    color: #d92d20;
+    font-size: 14px;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 768px) {
     .login-shell {
-        flex-direction: row
+        flex-direction: column;
     }
+
     .branding,
     .form-area {
-        width: 50%
+        width: 100%;
     }
+
     .branding {
-        padding: 48px
+        padding: 32px;
+        text-align: center;
     }
+
     .form-area {
-        padding: 48px
+        padding: 32px;
+    }
+
+    .logo {
+        justify-content: center;
     }
 }
+
 </style>

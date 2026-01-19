@@ -25,8 +25,7 @@ public class AppointmentController {
 
     @PutMapping("/update/{id}")
     public AppointmentResponseDto update(@PathVariable String id, @Valid @RequestBody AppointmentRequestDto dto) {
-        dto.setTimeSlotId(id); // Ensure ID is set for update
-        return appointmentService.update(dto);
+        return appointmentService.update(id, dto);
     }
 
     @GetMapping("/find-by/{id}")
@@ -41,7 +40,7 @@ public class AppointmentController {
 
     @DeleteMapping("/delete-by/{id}")
     public void delete(@PathVariable String id) {
-        throw new UnsupportedOperationException("Delete not implemented");
+    appointmentService.delete(id);
     }
 
     @GetMapping("/user/{userId}")

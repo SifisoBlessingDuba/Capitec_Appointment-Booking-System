@@ -30,16 +30,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             jwt = authHeader.substring(7);
-            username = jwtUtil.extractUsername(jwt);
+            try {
+                username = jwtUtil.extractUsername(jwt);
+            } catch (Exception ex) {
+                // invalid token — do not throw, just skip authentication so downstream returns 401
+                logger.debug("Invalid JWT token received: " + ex.getMessage());
+                username = null;
+            }
+        } else {
+            if (authHeader == null) logger.debug("No Authorization header present on request to " + request.getRequestURI());
+            else logger.debug("Authorization header present but not a Bearer token for request to " + request.getRequestURI());
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-            if (jwtUtil.validateToken(jwt, userDetails.getUsername())) {
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+            try {
+                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                boolean valid = false;
+                try { valid = jwtUtil.validateToken(jwt, userDetails.getUsername()); } catch (Exception ex) { logger.debug("Error validating token: " + ex.getMessage()); }
+                logger.debug("JWT validation result for user '" + userDetails.getUsername() + "': " + valid);
+                if (valid) {
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities());
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
+            } catch (Exception ex) {
+                logger.debug("Error validating JWT token: " + ex.getMessage());
             }
         }
         filterChain.doFilter(request, response);

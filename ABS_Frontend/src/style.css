@@ -27,10 +27,10 @@
 
 * { box-sizing: border-box }
 html,body,#app { height: 100% }
-body { 
-  margin: 0; 
-  background: var(--bg); 
-  color: var(--text); 
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
   font-family: Helvetica, Arial, sans-serif }
 
 a {
@@ -43,9 +43,9 @@ a:hover {
 }
 
 body {
+  /* allow pages to flow full width; avoid centering all content via flex */
   margin: 0;
-  display: flex;
-  place-items: center;
+  display: block;
   min-width: 320px;
   min-height: 100vh;
 }
@@ -79,10 +79,12 @@ button:focus-visible {
 }
 
 #app {
-  max-width: 1280px;
-  margin: 0 auto;
+  /* allow app to fill available width by default */
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 2rem;
-  text-align: center;
+  text-align: left;
 }
 
 @media (prefers-color-scheme: light) {
@@ -120,6 +122,17 @@ button:focus-visible {
   .branch-card { flex-direction: column; align-items: flex-start }
   /* modals fit screen */
   .modal { max-width: 92%; margin: 0 8px }
+}
+
+/* Allow page root containers to expand full width when desired.
+   These override component-level max-widths so pages can be full-bleed.
+   Remove !important if you want components to control their own width. */
+.page-root, .profile-root, .appointments-root, .landing-root, .hiw-page, #app {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
 }
 
 @media (max-width: 480px) {

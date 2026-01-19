@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-onMounted(() => console.debug('App.vue mounted'))
 // router-view is used to display routes
 </script>
 
