@@ -17,7 +17,6 @@ public interface ITimeSlotRepository extends JpaRepository<TimeSlot, String> {
     @Override
     void deleteById(String id);
 
-
     Optional<TimeSlot> findByIdAndIsAvailableTrue(String id);
 
     @Override

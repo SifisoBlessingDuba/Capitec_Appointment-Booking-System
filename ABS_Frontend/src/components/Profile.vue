@@ -203,10 +203,6 @@ function signOut() {
   --danger:#c82333;
 }
 
-/* =========================
-   PAGE LAYOUT
-========================= */
-
 .profile-root{
   max-width:1200px;
   margin:24px auto;
@@ -228,20 +224,12 @@ function signOut() {
 
 .small-logo{width:42px}
 
-/* =========================
-   GRID STRUCTURE
-========================= */
-
 .profile-grid{
   display:grid;
   grid-template-columns:340px 1fr;
   gap:28px;
   align-items:start;
 }
-
-/* =========================
-   LEFT PROFILE CARD
-========================= */
 
 .profile-card{
   background:linear-gradient(
@@ -291,10 +279,6 @@ function signOut() {
   margin-top:10px;
 }
 
-/* =========================
-   RIGHT PANEL
-========================= */
-
 .profile-panel{
   background:var(--card-bg);
   border-radius:18px;
@@ -303,17 +287,12 @@ function signOut() {
   border:1px solid var(--border);
 }
 
-/* Section title */
 .profile-panel h3{
   font-size:18px;
   font-weight:700;
   margin-bottom:20px;
   color:var(--capitec-blue);
 }
-
-/* =========================
-   DETAILS GRID
-========================= */
 
 .details-grid{
   display:grid;
@@ -334,10 +313,6 @@ function signOut() {
   border-bottom:1px dashed var(--border);
 }
 
-/* =========================
-   INPUTS
-========================= */
-
 .input{
   padding:10px 12px;
   border-radius:10px;
@@ -353,10 +328,6 @@ function signOut() {
   border-color:var(--capitec-blue);
   box-shadow:0 0 0 3px rgba(0,102,204,0.12);
 }
-
-/* =========================
-   BUTTONS
-========================= */
 
 .btn{
   padding:10px 16px;
@@ -383,10 +354,6 @@ function signOut() {
   border:none;
 }
 
-/* =========================
-   CONFIRM MODAL
-========================= */
-
 .confirm-modal{
   position:fixed;
   inset:0;
@@ -405,10 +372,6 @@ function signOut() {
   max-width:480px;
   box-shadow:0 20px 40px rgba(0,0,0,0.2);
 }
-
-/* =========================
-   RESPONSIVE
-========================= */
 
 @media (max-width:900px){
   .profile-grid{

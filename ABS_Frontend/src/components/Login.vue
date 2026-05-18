@@ -92,21 +92,16 @@ async function submit() {
 </script>
 
 <style scoped>
-/* =========================
-   PAGE BACKGROUND
-========================= */
+
 .page-root {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f4f6f8; /* SAME as profile background */
+    background: #f4f6f8; 
     padding: 24px;
 }
 
-/* =========================
-   MAIN CARD (same as profile)
-========================= */
 .login-shell {
     width: 100%;
     max-width: 1000px;
@@ -117,9 +112,6 @@ async function submit() {
     overflow: hidden;
 }
 
-/* =========================
-   LEFT BRANDING PANEL
-========================= */
 .branding {
     width: 50%;
     background: var(--capitec-blue);
@@ -141,9 +133,6 @@ async function submit() {
     object-fit: contain;
 }
 
-/* =========================
-   RIGHT FORM PANEL
-========================= */
 .form-area {
     width: 50%;
     padding: 48px;
@@ -159,9 +148,6 @@ async function submit() {
     color: #101828;
 }
 
-/* =========================
-   FORM ELEMENTS
-========================= */
 .form {
     display: flex;
     flex-direction: column;
@@ -190,18 +176,12 @@ async function submit() {
     box-shadow: 0 0 0 4px rgba(0, 74, 153, 0.15);
 }
 
-/* =========================
-   FORM ROW (INLINE DETAILS)
-========================= */
 .form-row {
     display: flex;
     justify-content: flex-end;
     align-items: center;
 }
 
-/* =========================
-   LINKS
-========================= */
 .forgot {
     font-size: 14px;
     color: var(--capitec-blue);
@@ -212,9 +192,6 @@ async function submit() {
     text-decoration: underline;
 }
 
-/* =========================
-   BUTTON
-========================= */
 .btn {
     width: 100%;
     padding: 14px;
@@ -241,9 +218,6 @@ async function submit() {
     cursor: not-allowed;
 }
 
-/* =========================
-   FOOTER TEXT
-========================= */
 .form-foot {
     margin-top: 20px;
     text-align: center;
@@ -261,17 +235,11 @@ async function submit() {
     text-decoration: underline;
 }
 
-/* =========================
-   ERROR
-========================= */
 .text-red-600 {
     color: #d92d20;
     font-size: 14px;
 }
 
-/* =========================
-   RESPONSIVE
-========================= */
 @media (max-width: 768px) {
     .login-shell {
         flex-direction: column;

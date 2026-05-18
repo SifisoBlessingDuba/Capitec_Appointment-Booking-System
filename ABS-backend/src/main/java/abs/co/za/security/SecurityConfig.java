@@ -30,7 +30,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/user/create",
-                    "/user/login"
+                    "/user/login",
+                    "/email/send"
                 ).permitAll()
                 .anyRequest().authenticated()
             )

@@ -25,7 +25,7 @@ public class JwtUtil implements InitializingBean {
 
     @Override
     public void afterPropertiesSet() {
-        // Create HMAC key from configured secret bytes
+        
         this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
     }
 

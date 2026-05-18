@@ -1,11 +1,16 @@
-FROM eclipse-temurin:17-jdk AS builder
+FROM maven:3.9-eclipse-temurin-17 AS builder
 WORKDIR /workspace
 
-COPY pom.xml mvnw ./
-COPY .mvn .mvn
-COPY src ./src
+# Force wagon transport so SSL bypass flags take effect (Maven 3.9 defaults to native transport which ignores them)
+ENV MAVEN_OPTS="-Dmaven.resolver.transport=wagon -Dmaven.wagon.http.ssl.insecure=true -Dmaven.wagon.http.ssl.allowall=true -Dmaven.wagon.http.ssl.ignore.validity.dates=true"
 
-RUN chmod +x ./mvnw && ./mvnw -B -DskipTests package
+# Copy pom first so dependency layer is cached separately from source
+COPY pom.xml .
+RUN mvn dependency:go-offline -q
+
+COPY src ./src
+RUN mvn package -DskipTests -q
+
 FROM eclipse-temurin:17-jre AS runtime
 WORKDIR /app
 COPY --from=builder /workspace/target/*.jar ./app.jar

@@ -12,7 +12,7 @@ class AppointmentFactoryTest {
 
     @Test
     void create_validDto_createsAppointment() {
-        // Arrange
+        
         User user = User.builder().uuid("user-1").build();
         Branch branch = Branch.builder().branchID("branch-1").build();
         Service service = Service.builder().ID("service-1").build();
@@ -31,10 +31,10 @@ class AppointmentFactoryTest {
                 .reason("Open an account")
                 .build();
 
-        // Act
+        
         Appointment appointment = AppointmentFactory.create(dto, user, branch, service, timeSlot);
 
-        // Assert
+        
         assertNotNull(appointment);
         assertEquals(user, appointment.getUser());
         assertEquals(branch, appointment.getBranch());

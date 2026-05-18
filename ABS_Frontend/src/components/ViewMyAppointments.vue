@@ -1,6 +1,6 @@
 <template>
   <div class="appointments-root">
-    <!-- PAGE HEADER (profile-like) -->
+    
     <header class="appointments-header">
       <div class="header-left">
         <img src="/src/assets/images/Icon.png" alt="appointments" class="header-icon" />
@@ -12,39 +12,48 @@
       <button class="btn secondary" @click="goBack">Back</button>
     </header>
 
-    <!-- MAIN CARD (same feel as profile) -->
+    
     <section class="appointments-card">
       <p v-if="!userId" class="muted">You must be signed in to view your appointments.</p>
       <div v-if="loading">Loading appointments…</div>
       <div v-if="error" class="text-red">{{ error }}</div>
       <div v-if="successMsg" class="text-green">{{ successMsg }}</div>
 
-      <!-- LIST -->
-      <div v-if="enriched.length" class="appointments-list">
-        <div
-          v-for="a in enriched"
-          :key="a.id || a._id || a.appointmentId"
-          class="appointment-row"
-        >
-          <!-- SERVICE + BRANCH -->
+      
+        <div v-if="enriched.length">
+        <div class="tabs">
+          <button :class="['tab', activeTab === 'active' ? 'active' : '']" @click="activeTab = 'active'">Active ({{ activeAppointments.length }})</button>
+          <button :class="['tab', activeTab === 'archived' ? 'active' : '']" @click="activeTab = 'archived'">Archived ({{ archivedAppointments.length }})</button>
+        </div>
+
+        <div class="appointments-list">
+          <div
+            v-for="a in (activeTab === 'active' ? activeAppointments : archivedAppointments)"
+            :key="a.id || a._id || a.appointmentId"
+            class="appointment-row"
+          >
+          
           <div class="col service">
             <div class="value strong">{{ a.serviceDisplay }}</div>
             <div class="muted small">{{ a.branchDisplay }}</div>
+            <div v-if="a.branchAddress" class="muted small">{{ a.branchAddress }}</div>
+            <div v-if="a.branchPhone" class="muted small">Phone: {{ a.branchPhone }}</div>
+            <div v-if="a.branchEmail" class="muted small">Email: {{ a.branchEmail }}</div>
           </div>
 
-          <!-- TIME -->
+          
           <div class="col time">
             <div class="value">{{ a.timeDisplay }}</div>
           </div>
 
-          <!-- REASON -->
+          
           <div class="col reason">
             <div class="value">{{ a.reason || '—' }}</div>
           </div>
 
-          <!-- ACTIONS -->
+          
           <div class="col actions">
-            <button class="icon-btn" @click="openEdit(a)">
+            <button v-if="activeTab === 'active'" class="icon-btn" @click="openEdit(a)">
               <font-awesome-icon icon="pen" />
             </button>
             <button
@@ -57,11 +66,12 @@
           </div>
         </div>
       </div>
+    </div>
 
-      <div v-else-if="!loading" class="muted">No appointments found.</div>
+  <div v-else-if="!loading" class="muted">No appointments found.</div>
     </section>
 
-    <!-- FOOTER INFO -->
+    
     <footer class="appointments-footer">
       <h3>How to cancel a timeslot</h3>
       <p>
@@ -70,7 +80,7 @@
       </p>
     </footer>
 
-    <!-- EDIT MODAL -->
+    
     <BookAppointment
       v-if="showEditModal"
       :branch="branchForEdit"
@@ -82,8 +92,6 @@
   </div>
 </template>
 
-
-
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import api from '../services/api'
@@ -92,23 +100,64 @@ const appointments = ref<Array<any>>([])
 const enriched = ref<Array<any>>([])
 const serviceMap = ref<Record<string,string>>({})
 const branchMap = ref<Record<string,string>>({})
+const branchInfoMap = ref<Record<string,{address?:string,phone?:string,email?:string}>>({})
 const timeslotMap = ref<Record<string,string>>({})
 const loading = ref(false)
 const error = ref('')
 const deletingId = ref<string | null>(null)
 let userId = ''
-// edit modal state
+
 import BookAppointment from './BookAppointment.vue'
 const showEditModal = ref(false)
 const editAppointment = ref<any | null>(null)
 const successMsg = ref<string | null>(null)
 
+const activeTab = ref<'active' | 'archived'>('active')
+
+function parseStart(a: any) {
+  const cand = a.startTime || a.timeSlotStart || a.start || a.timeSlot?.startTime || a.timeSlotStartTime || a.time_slot_start || null
+  if (!cand) return null
+  try { const d = new Date(cand); if (isNaN(d.getTime())) return null; return d } catch { return null }
+}
+
+const activeAppointments = computed(() => {
+  const startOfToday = new Date(); startOfToday.setHours(0,0,0,0)
+  return enriched.value.filter((a: any) => {
+    const d = parseStart(a)
+    if (!d) return true 
+    return d.getTime() >= startOfToday.getTime()
+  })
+})
+
+const archivedAppointments = computed(() => {
+  const startOfToday = new Date(); startOfToday.setHours(0,0,0,0)
+  return enriched.value.filter((a: any) => {
+    const d = parseStart(a)
+    if (!d) return false
+    return d.getTime() < startOfToday.getTime()
+  })
+})
+
 function openEdit(a: any) {
-  // prefer the original appointment object from `appointments` (not the enriched wrapper)
+  
   const id = getAppointmentId(a)
   let orig = null
   if (id) orig = appointments.value.find((ap: any) => (ap.id || ap._id || ap.appointmentId) === id)
-  editAppointment.value = orig || a
+  if (orig) {
+    
+    const bid = orig.branchId || orig.branch || a.branchId || a.branch || null
+    const merged = {
+      ...orig,
+      branchName: orig.branchName || orig.branchDisplay || (bid ? branchMap.value[bid] : null) || a.branchDisplay || bid || '',
+      branchAddress: orig.branchAddress || orig.address || (bid ? branchInfoMap.value[bid]?.address : '') || a.branchAddress || '',
+      branchPhone: orig.branchPhone || orig.phone || (bid ? branchInfoMap.value[bid]?.phone : '') || a.branchPhone || '',
+      branchEmail: orig.branchEmail || orig.email || (bid ? branchInfoMap.value[bid]?.email : '') || a.branchEmail || ''
+    }
+    editAppointment.value = merged
+  } else {
+    
+    editAppointment.value = a
+  }
   showEditModal.value = true
 }
 
@@ -126,7 +175,7 @@ const branchForEdit = computed(() => {
 
 async function onEdited() {
   showEditModal.value = false
-  // refresh appointments after edit
+  
   await loadAppointments()
   successMsg.value = 'Appointment updated.'
   setTimeout(() => { successMsg.value = null }, 3000)
@@ -137,14 +186,33 @@ function resolveUserId(storedUser: any) {
 }
 
 function timeLabel(a: any) {
-  if (a.startTime && a.endTime) {
+  
+  const tryPair = (sRaw: any, eRaw: any) => {
+    if (!sRaw || !eRaw) return null
     try {
-      const s = new Date(a.startTime)
-      const e = new Date(a.endTime)
+      const s = new Date(sRaw)
+      const e = new Date(eRaw)
+      if (isNaN(s.getTime()) || isNaN(e.getTime())) return null
       return `${s.toLocaleDateString()} ${s.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${e.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-    } catch { }
+    } catch { return null }
   }
-  return a.time || a.slot || a.timeSlotId || '—'
+
+  
+  const direct = tryPair(a.startTime || a.start || a.timeSlotStart, a.endTime || a.end || a.timeSlotEnd)
+  if (direct) return direct
+
+  
+  if (a.timeSlot && (a.timeSlot.startTime || a.timeSlot.start)) {
+    const nested = tryPair(a.timeSlot.startTime || a.timeSlot.start, a.timeSlot.endTime || a.timeSlot.end)
+    if (nested) return nested
+  }
+
+  
+  const alt = tryPair(a.timeSlotStart || a.timeSlot_start || a.start_time, a.timeSlotEnd || a.timeSlot_end || a.end_time)
+  if (alt) return alt
+
+  
+  return a.time || a.slot || a.timeSlotId || a.timeSlot || a.timeSlot?.slot || '—'
 }
 
 async function loadAppointments() {
@@ -154,7 +222,7 @@ async function loadAppointments() {
     userId = resolveUserId(storedUser)
     if (!userId) return
     loading.value = true
-    // backend: GET /appointment/user/{userId} — returns either a single appointment object or an array
+    
     const res = await api.get(`/appointment/user/${userId}`)
     console.debug('appointments response', res && res.data)
     let items: any[] = []
@@ -166,7 +234,7 @@ async function loadAppointments() {
       else items = [d]
     }
 
-    // prefer to display newest appointments first
+    
     const getCreated = (a: any) => a?.createdAt || a?.created || a?.created_at || a?.timestamp || a?.date || null
     let ordered = items.slice()
     if (ordered.length && ordered.every(it => !!getCreated(it))) {
@@ -176,12 +244,12 @@ async function loadAppointments() {
         return dy - dx
       })
     } else {
-      // fall back to reversing the array so last-entered appears first
+      
       ordered = ordered.reverse()
     }
 
     appointments.value = ordered
-    // load lookup maps (services, branches, timeslots) to show names instead of ids
+    
     await loadLookupsIfNeeded(ordered)
     buildEnriched(ordered)
   } catch (e: any) {
@@ -201,8 +269,21 @@ onMounted(() => {
 })
 
 async function loadLookupsIfNeeded(items: any[]) {
-  // if maps already present, skip
-  if (Object.keys(serviceMap.value).length && Object.keys(branchMap.value).length && Object.keys(timeslotMap.value).length) return
+  
+  const branchIds = new Set<string>()
+  for (const a of items) {
+    const bid = a.branchId || a.branch || null
+    if (bid) branchIds.add(bid)
+  }
+
+  
+  const haveServices = Object.keys(serviceMap.value).length > 0
+  const haveBranches = Array.from(branchIds).every(id => !!branchMap.value[id]) && Object.keys(branchMap.value).length > 0
+  if (haveServices && haveBranches && Object.keys(timeslotMap.value).length) {
+    
+    await loadTimeslotsForBranches(Array.from(branchIds))
+    return
+  }
 
   try {
     const [sRes, bRes] = await Promise.all([
@@ -210,29 +291,32 @@ async function loadLookupsIfNeeded(items: any[]) {
       api.get('/branch/find-all').catch(() => ({ data: [] })),
     ])
     const sItems = Array.isArray(sRes.data) ? sRes.data : (sRes.data?.services || [])
-    const bItems = Array.isArray(bRes.data) ? bRes.data : (bRes.data?.branches || [])
+  const bItems = Array.isArray(bRes.data) ? bRes.data : (bRes.data?.branches || [])
     const sMap: Record<string,string> = {}
     for (const s of sItems) {
       const id = s.id || s.serviceId || s.uuid || s.name || s.title
       if (id) sMap[id] = s.name || s.title || String(id)
     }
-    const bMap: Record<string,string> = {}
+  const bMap: Record<string,string> = {}
     for (const b of bItems) {
       const id = b.branchId || b.id || b._id || b.uuid
       if (id) bMap[id] = b.branchName || b.name || String(id)
+      
+      if (id) {
+        branchInfoMap.value[id] = {
+          address: b.branchAddress || b.address || b.location || '',
+          phone: b.phoneNumber || b.phone || b.branchPhone || '',
+          email: b.email || b.branchEmail || ''
+        }
+      }
     }
     serviceMap.value = sMap
     branchMap.value = bMap
 
-    // load timeslots for branches present in the appointments so we can map timeslotId -> label
-    const branchIds = new Set<string>()
-    for (const a of items) {
-      const bid = a.branchId || a.branch || null
-      if (bid) branchIds.add(bid)
-    }
-    await loadTimeslotsForBranches(Array.from(branchIds))
+  
+  await loadTimeslotsForBranches(Array.from(branchIds))
   } catch (e) {
-    // ignore lookup failures
+    
   }
 }
 
@@ -265,26 +349,29 @@ async function loadTimeslotsForBranches(branchIds: string[]) {
         if (id) map[id] = label
       }
     } catch {
-      // ignore per-branch failures
+      
     }
   }
-  timeslotMap.value = map
+  
+  timeslotMap.value = { ...(timeslotMap.value || {}), ...map }
 }
 
 function buildEnriched(items: any[]) {
   enriched.value = items.map((a: any) => {
     const sid = a.serviceId || a.service || null
     const bid = a.branchId || a.branch || null
-    const tsid = a.timeSlotId || a.timeSlot || a.slot || null
-    const serviceName = a.serviceName || (sid ? serviceMap.value[sid] : null) || sid || '—'
-    const branchName = a.branchName || (bid ? branchMap.value[bid] : null) || bid || '—'
-    const timeFromMap = tsid ? (timeslotMap.value[tsid] || null) : null
+    const tsidRaw = a.timeSlotId || a.timeSlot || a.slot || (a.timeSlot && (a.timeSlot.id || a.timeSlot.slot)) || null
+    const tsid = tsidRaw != null ? String(tsidRaw) : null
+    const serviceName = a.serviceName || (sid ? serviceMap.value[String(sid)] : null) || sid || '—'
+    const branchName = a.branchName || (bid ? branchMap.value[String(bid)] : null) || bid || '—'
+    const timeFromMap = tsid ? (timeslotMap.value[String(tsid)] || null) : null
     const time = timeFromMap || timeLabel(a)
-    return { ...a, serviceDisplay: serviceName, branchDisplay: branchName, timeDisplay: time }
+    const branchAddress = a.branchAddress || a.address || (bid ? branchInfoMap.value[String(bid)]?.address : '') || ''
+    const branchPhone = a.branchPhone || a.phone || (bid ? branchInfoMap.value[String(bid)]?.phone : '') || ''
+    const branchEmail = a.branchEmail || a.email || (bid ? branchInfoMap.value[String(bid)]?.email : '') || ''
+    return { ...a, serviceDisplay: serviceName, branchDisplay: branchName, branchAddress, branchPhone, branchEmail, timeDisplay: time }
   })
 }
-
-// fmtDate removed (not used) to satisfy linting
 
 async function confirmDelete(a: any) {
   const id = getAppointmentId(a)
@@ -299,13 +386,22 @@ async function confirmDelete(a: any) {
 
 async function deleteAppointment(appointmentId: string) {
   try {
+    if (!appointmentId) {
+      throw new Error('Invalid appointment id')
+    }
     deletingId.value = appointmentId
-    await api.delete(`/appointment/delete-by/${appointmentId}`)
-    // refresh list after successful delete
+    console.log('Deleting appointment id=', appointmentId)
+    const resp = await api.delete(`/appointment/delete-by/${appointmentId}`)
+    console.log('Delete response', resp && resp.data)
+    
     await loadAppointments()
   } catch (e: any) {
     console.error('Failed to delete appointment', e)
-    error.value = e?.response?.data?.message || 'Failed to delete appointment'
+    
+    const status = e?.response?.status
+    const msg = e?.response?.data?.message || e?.response?.data || e?.message || 'Failed to delete appointment'
+    error.value = msg
+    console.log('Delete error status', status, 'body', e?.response?.data)
   } finally {
     deletingId.value = null
   }
@@ -329,20 +425,16 @@ async function deleteAppointment(appointmentId: string) {
   color:#0f1724;
 }
 
-/* Header */
 .appointments-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .header-left{display:flex;align-items:center;gap:14px}
 .header-icon{height:48px;border-radius:12px}
 .page-title{margin:0;font-size:22px;font-weight:700}
 .page-subtitle{margin:2px 0 0;font-size:13px;color:var(--muted)}
 
-/* Main card */
 .appointments-card{background:var(--card-bg);border-radius:12px;padding:16px;border:1px solid rgba(15,23,42,0.04);box-shadow:var(--surface-shadow)}
 
-/* list */
 .appointments-list{display:flex;flex-direction:column;margin-top:8px}
 
-/* row */
 .appointment-row{display:grid;grid-template-columns:2.2fr 1.5fr 1.7fr 0.9fr;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(15,23,42,0.03);gap:8px}
 .appointment-row:hover{background:linear-gradient(90deg, rgba(2,6,23,0.02), rgba(255,255,255,0));}
 .appointment-row:last-child{border-bottom:none}
@@ -363,18 +455,15 @@ async function deleteAppointment(appointmentId: string) {
 
 .appointments-footer{margin-top:18px;padding:14px 0;color:var(--muted)}
 
-/* small/util */
 .value{font-size:14px;color:#111827}
 .value.strong{font-weight:600}
 .small{font-size:12px}
 .muted{color:var(--muted)}
 
-/* action buttons (fallbacks) */
 .icon-btn{border:1px solid #e5e7eb;background:#ffffff;border-radius:8px;padding:6px 8px}
 .icon-btn:hover{background:#f3f4f6}
 .icon-btn.danger{color:var(--danger)}
 
-/* footer tweaks */
 .appointments-footer{max-width:720px;margin:28px auto 40px;padding-top:16px;border-top:1px solid #e5e7eb}
 .appointments-footer h3{margin:0 0 6px;font-size:16px}
 

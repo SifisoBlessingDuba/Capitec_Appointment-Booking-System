@@ -22,7 +22,7 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: SifisoDuba
+    username: SifisoDuba@gmail.com
     password: ohvp fqqw xxsq ttrz
     properties:
       mail:

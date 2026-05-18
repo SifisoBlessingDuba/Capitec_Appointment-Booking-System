@@ -41,7 +41,7 @@ public class AppointmentService implements IAppointmentService {
     @Transactional
     public AppointmentResponseDto save(AppointmentRequestDto dto) {
         Appointment appointment = mapToDomain(dto);
-        // Validate timeslot is not in the past
+        
         TimeSlot timeSlot = appointment.getTimeSlot();
         if (timeSlot.getStartTime().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Cannot select a timeslot in the past.");
@@ -53,26 +53,26 @@ public class AppointmentService implements IAppointmentService {
     @Override
     @Transactional
     public AppointmentResponseDto update(String appointmentId, AppointmentRequestDto dto) {
-        // find existing appointment by appointmentId
+        
         Appointment existing = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
 
-        // determine target timeslot id (may be provided in dto.timeSlotId) or create new slot from start/end
+        
         String newSlotId = dto.getTimeSlotId();
         TimeSlot newSlot = null;
         if (newSlotId != null && !newSlotId.isBlank()) {
-            // try to find an available timeslot with this id
+            
             newSlot = timeSlotRepository.findByIdAndIsAvailableTrue(newSlotId).orElse(null);
-            // If not available, it's an error - cannot book an unavailable slot
+            
             if (newSlot == null) {
                 throw new IllegalStateException("New TimeSlot not available");
             }
         } else {
-            // create a new timeslot from provided start/end
+            
             if (dto.getStartTime() == null || dto.getEndTime() == null) {
                 throw new IllegalArgumentException("Start and end time must be provided for new timeslots.");
             }
-            // ensure branch exists
+            
             Branch branch = existing.getBranch();
             String slotId = UUID.randomUUID().toString();
             newSlot = TimeSlot.builder()
@@ -85,12 +85,12 @@ public class AppointmentService implements IAppointmentService {
             timeSlotRepository.save(newSlot);
         }
 
-        // validate new slot time
+        
         if (newSlot.getStartTime().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Cannot select a timeslot in the past.");
         }
 
-        // free old slot and assign the new one if different
+        
         TimeSlot oldSlot = existing.getTimeSlot();
         if (oldSlot != null && !oldSlot.getId().equals(newSlot.getId())) {
             oldSlot.setIsAvailable(true);
@@ -100,18 +100,17 @@ public class AppointmentService implements IAppointmentService {
             existing.setTimeSlot(newSlot);
         }
 
-        // update reason if provided
+        
         if (dto.getReason() != null) existing.setReason(dto.getReason());
 
         Appointment saved = appointmentRepository.save(existing);
         return mapToResponseDto(saved);
     }
 
-        // Backward-compatible overload for existing tests/callers using the old signature
+        
         public AppointmentResponseDto update(AppointmentRequestDto dto) {
             throw new IllegalArgumentException("Appointment id is required for update.");
         }
-
 
     @Override
     public AppointmentResponseDto findById(String id) {
@@ -136,7 +135,7 @@ public class AppointmentService implements IAppointmentService {
 
     @Override
     @Transactional
-    public void delete(String appointmentId) {
+    public void deleteById(String appointmentId) {
         Appointment existing = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
         TimeSlot ts = existing.getTimeSlot();
@@ -144,7 +143,8 @@ public class AppointmentService implements IAppointmentService {
             ts.setIsAvailable(true);
             timeSlotRepository.save(ts);
         }
-        appointmentRepository.delete(existing);
+        
+        appointmentRepository.deleteById(appointmentId);
     }
 
     private Appointment mapToDomain(AppointmentRequestDto dto) {
@@ -157,7 +157,6 @@ public class AppointmentService implements IAppointmentService {
                 .orElseThrow(() -> new IllegalArgumentException("Branch not found"));
         abs.co.za.domain.Service service = serviceRepository.findById(dto.getServiceId())
                 .orElseThrow(() -> new IllegalArgumentException("Service not found"));
-
 
         TimeSlot timeSlot = timeSlotRepository.findById(dto.getTimeSlotId()).orElse(null);
         if (timeSlot == null) {
