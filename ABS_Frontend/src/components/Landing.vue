@@ -8,6 +8,7 @@
       <div class="profile-area" v-if="user">
         <div class="profile-info">
           <div class="profile-initial" @click="goProfile">{{ displayName ? displayName.charAt(0).toUpperCase() : 'U' }}</div>
+          <div class="profile-name" @click="goProfile">{{ displayName }}</div>
         </div>
       </div>
       <div class="profile-area" v-else>
@@ -55,6 +56,19 @@
     <footer class="site-footer">
       <div>© 2025 ABS. All rights reserved.</div>
     </footer>
+      <div v-if="confirmation" class="confirm-backdrop" @click.self="confirmation = null">
+        <div class="confirm-card">
+          <h4>Booking Confirmed</h4>
+          <p><strong>Branch:</strong> {{ confirmation.branchName }}</p>
+          <p v-if="confirmation.branchAddress"><strong>Address:</strong> {{ confirmation.branchAddress }}</p>
+          <p v-if="confirmation.time"><strong>When:</strong> {{ confirmation.time }}</p>
+          <p v-if="confirmation.serviceName"><strong>Service:</strong> {{ confirmation.serviceName }}</p>
+          <p v-if="confirmation.reason"><strong>Notes:</strong> {{ confirmation.reason }}</p>
+          <div style="margin-top:12px;text-align:right">
+            <button class="btn secondary" @click="confirmation = null">Close</button>
+          </div>
+        </div>
+      </div>
   <BranchView v-if="showModal" :branch="selectedBranch" @close="showModal = false" @book="bookBranch" />
   <BookAppointment v-if="showBookModal" :branch="bookSelected" @close="showBookModal = false" @booked="handleBooked" />
   <ViewMyAppointments v-if="showAppointments" @close="showAppointments = false" />
@@ -89,7 +103,7 @@ try {
 
 const displayName = computed(() => {
   if (!user.value) return ''
-  return user.value.firstName || 'User'
+  return user.value.firstName + ' ' + (user.value.lastName || 'User') 
 })
 
 const branches = ref<Branch[]>([])
@@ -120,6 +134,7 @@ const showModal = ref2(false)
 const showBookModal = ref2(false)
 const bookSelected = ref2<Branch | null>(null)
 const showAppointments = ref2(false)
+const confirmation = ref<any | null>(null)
 
 function viewBranch(b: Branch) {
   selectedBranch.value = b
@@ -127,15 +142,20 @@ function viewBranch(b: Branch) {
 }
 
 function bookBranch(b: Branch) {
-  // if a branch detail modal is open, close it before opening the book modal
+  
   showModal.value = false
   bookSelected.value = b
   showBookModal.value = true
 }
 
-function handleBooked(p: { userId: string; branchId: string; serviceId: string; timeSlotId: string; reason?: string }) {
+function handleBooked(p: any) {
   showBookModal.value = false
-  alert(`Booked ${p.branchId} @ ${p.timeSlotId}`)
+  
+  if (p && (p.branchName || p.time)) {
+    confirmation.value = p
+  } else {
+    confirmation.value = { branchName: p.branchId || '', time: p.timeSlotId || '', reason: p.reason || '' }
+  }
 }
 
 function goProfile() {
@@ -159,20 +179,12 @@ function navigateToAppointments() {
   --shadow:0 8px 24px rgba(15,23,42,0.06);
 }
 
-/* =========================
-   PAGE BASE
-========================= */
-
 .landing-root{
   min-height:100vh;
   background:var(--bg);
   font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto;
   color:var(--text);
 }
-
-/* =========================
-   HEADER
-========================= */
 
 .landing-header{
   display:flex;
@@ -212,9 +224,8 @@ function navigateToAppointments() {
   box-shadow:0 4px 12px rgba(0,102,204,0.3);
 }
 
-/* =========================
-   HERO SECTION
-========================= */
+.profile-info{display:flex;align-items:center;gap:10px}
+.profile-name{font-weight:600;color:var(--text);cursor:pointer}
 
 .hero{
   display:grid;
@@ -265,7 +276,6 @@ function navigateToAppointments() {
   box-shadow:0 0 0 3px rgba(0,102,204,0.12);
 }
 
-/* Visual placeholder */
 .hero-visual{
   border-radius:20px;
   background:linear-gradient(
@@ -275,10 +285,6 @@ function navigateToAppointments() {
   );
   box-shadow:0 20px 40px rgba(0,102,204,0.35);
 }
-
-/* =========================
-   BUTTONS
-========================= */
 
 .btn{
   padding:12px 18px;
@@ -299,10 +305,6 @@ function navigateToAppointments() {
   color:var(--text);
 }
 
-/* =========================
-   FEATURES / BRANCHES
-========================= */
-
 .features{
   max-width:1200px;
   margin:0 auto;
@@ -321,10 +323,6 @@ function navigateToAppointments() {
   flex-direction:column;
   gap:14px;
 }
-
-/* =========================
-   BRANCH CARD (IMPORTANT)
-========================= */
 
 .branch-card{
   display:grid;
@@ -371,10 +369,6 @@ function navigateToAppointments() {
   gap:10px;
 }
 
-/* =========================
-   FOOTER
-========================= */
-
 .site-footer{
   margin-top:60px;
   padding:24px;
@@ -385,15 +379,15 @@ function navigateToAppointments() {
   background:#fff;
 }
 
-/* =========================
-   RESPONSIVE
-========================= */
+.confirm-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.45);display:flex;align-items:center;justify-content:center;z-index:120}
+.confirm-card{background:#fff;padding:18px;border-radius:12px;max-width:420px;width:90%;box-shadow:0 14px 36px rgba(2,6,23,0.12)}
 
 @media (max-width:900px){
   .hero{
     grid-template-columns:1fr;
     padding:32px 20px;
   }
+  .profile-name{display:none}
 
   .features{
     padding:28px 20px;

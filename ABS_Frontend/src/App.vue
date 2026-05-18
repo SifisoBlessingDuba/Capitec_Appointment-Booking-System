@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// router-view is used to display routes
+
 </script>
 
 <template>

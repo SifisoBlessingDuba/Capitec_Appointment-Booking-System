@@ -33,7 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 username = jwtUtil.extractUsername(jwt);
             } catch (Exception ex) {
-                // invalid token — do not throw, just skip authentication so downstream returns 401
+                
                 logger.debug("Invalid JWT token received: " + ex.getMessage());
                 username = null;
             }

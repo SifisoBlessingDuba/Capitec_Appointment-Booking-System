@@ -103,10 +103,6 @@ function book() {
   --shadow:0 20px 45px rgba(15,23,42,0.25);
 }
 
-/* =========================
-   BACKDROP
-========================= */
-
 .modal-backdrop{
   position:fixed;
   inset:0;
@@ -117,10 +113,6 @@ function book() {
   z-index:100;
   backdrop-filter:blur(2px);
 }
-
-/* =========================
-   MODAL CONTAINER
-========================= */
 
 .modal{
   background:var(--card);
@@ -136,10 +128,6 @@ function book() {
   from{opacity:0;transform:translateY(6px) scale(.98)}
   to{opacity:1;transform:none}
 }
-
-/* =========================
-   HEADER
-========================= */
 
 .modal-header{
   display:flex;
@@ -174,10 +162,6 @@ function book() {
   justify-content:center;
 }
 
-/* =========================
-   BODY
-========================= */
-
 .modal-body{
   padding:22px 24px;
   font-size:14px;
@@ -193,10 +177,6 @@ function book() {
   font-weight:600;
   color:#334155;
 }
-
-/* =========================
-   OPERATING HOURS
-========================= */
 
 .hours-list{
   list-style:none;
@@ -217,10 +197,6 @@ function book() {
   text-align:center;
 }
 
-/* =========================
-   FOOTER
-========================= */
-
 .modal-footer{
   display:flex;
   justify-content:flex-end;
@@ -229,10 +205,6 @@ function book() {
   border-top:1px solid var(--border);
   background:#fbfdff;
 }
-
-/* =========================
-   BUTTONS
-========================= */
 
 .btn{
   padding:10px 16px;
@@ -258,7 +230,7 @@ function book() {
   line-height:1.6;
   color:var(--text);
 
-  /* 🔴 THIS IS THE IMPORTANT PART */
+  
   background:#ffffff;
 }
 

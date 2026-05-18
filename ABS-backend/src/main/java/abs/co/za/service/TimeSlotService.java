@@ -111,7 +111,7 @@ public class TimeSlotService implements ITimeSlotService {
             LocalDate date = today.plusDays(i);
             List<TimeSlot> generatedSlots = abs.co.za.util.TimeSlotGenerator.generateTimeSlotsForBranch(branch, date);
             for (TimeSlot slot : generatedSlots) {
-                // Check if slot is already booked (exists in DB and is not available)
+                
                 boolean isBooked = timeSlotRepository.findByBranch_BranchID(branchId).stream()
                         .anyMatch(ts -> ts.getStartTime().equals(slot.getStartTime()) && !ts.isAvailable());
                 if (!isBooked && slot.getStartTime().isAfter(LocalDateTime.now())) {

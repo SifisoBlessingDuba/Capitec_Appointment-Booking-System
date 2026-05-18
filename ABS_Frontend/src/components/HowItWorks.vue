@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 function goBack() {
-  // navigate back to landing (hash route)
+  
   if (window.location.hash) window.location.hash = ''
   else window.history.back()
 }

@@ -34,7 +34,7 @@ public class Helper {
 
     public static boolean isValidIdNumber(String id) {
         if (id == null) return false;
-        // SA ID regex
+        
         String regex = "^(\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01]))\\d{4}[01]\\d{2}$";
         return id.matches(regex);
     }
@@ -53,7 +53,7 @@ public class Helper {
 
     public static boolean isValidPassword(String password) {
         if (password == null) return false;
-        // At least 6 chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char
+        
         String regex = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$";
         return password.matches(regex);
     }

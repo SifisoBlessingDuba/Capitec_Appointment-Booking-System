@@ -39,7 +39,7 @@ const message = ref<string | null>(null)
 const error = ref<string | null>(null)
 
 function backToLogin() {
-  // navigate back to the login page
+  
   try { window.location.href = '/login' } catch { window.location.hash = '' }
 }
 
@@ -48,7 +48,7 @@ async function submit() {
   error.value = null
   message.value = null
   try {
-    // Request an OTP for password reset. Backend should accept { email, purpose: 'password_reset' }
+    
     await api.post('/user/request-otp', { email: email.value, purpose: 'password_reset' })
     message.value = 'If that email exists we sent an OTP to your inbox. Use it to reset your password.'
   } catch (e: any) {
@@ -60,7 +60,7 @@ async function submit() {
 </script>
 
 <style scoped>
-/* ===== PAGE ROOT ===== */
+
 .page-root {
   min-height: 100vh;
   display: flex;
@@ -70,7 +70,6 @@ async function submit() {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* ===== SHELL (CARD) ===== */
 .login-shell {
   width: 100%;
   max-width: 760px;
@@ -82,7 +81,6 @@ async function submit() {
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.12);
 }
 
-/* ===== BRANDING SIDE ===== */
 .branding {
   background: linear-gradient(135deg, #004aad, #0066cc);
   color: #ffffff;
@@ -105,7 +103,6 @@ async function submit() {
   max-width: 280px;
 }
 
-/* ===== FORM AREA ===== */
 .form-area {
   padding: 40px 36px;
   display: flex;
@@ -116,7 +113,6 @@ form {
   width: 100%;
 }
 
-/* ===== LABEL ===== */
 .label {
   display: block;
   font-size: 13px;
@@ -125,7 +121,6 @@ form {
   margin-bottom: 6px;
 }
 
-/* ===== INPUT ===== */
 .input {
   width: 100%;
   padding: 12px 14px;
@@ -142,7 +137,6 @@ form {
   box-shadow: 0 6px 18px rgba(0, 102, 204, 0.15);
 }
 
-/* ===== BUTTON ===== */
 .btn {
   width: 100%;
   padding: 12px;
@@ -164,7 +158,6 @@ form {
   cursor: not-allowed;
 }
 
-/* ===== FEEDBACK ===== */
 .text-green-600 {
   color: #047857;
   font-size: 13px;
@@ -175,7 +168,6 @@ form {
   font-size: 13px;
 }
 
-/* ===== LINK ===== */
 a {
   color: #0066cc;
   font-size: 13px;
@@ -186,7 +178,6 @@ a:hover {
   text-decoration: underline;
 }
 
-/* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
   .login-shell {
     grid-template-columns: 1fr;

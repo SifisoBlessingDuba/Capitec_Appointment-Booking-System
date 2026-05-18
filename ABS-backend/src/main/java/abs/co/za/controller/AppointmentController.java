@@ -39,8 +39,8 @@ public class AppointmentController {
     }
 
     @DeleteMapping("/delete-by/{id}")
-    public void delete(@PathVariable String id) {
-    appointmentService.delete(id);
+    public void deleteById(@PathVariable String id) {
+    appointmentService.deleteById(id);
     }
 
     @GetMapping("/user/{userId}")

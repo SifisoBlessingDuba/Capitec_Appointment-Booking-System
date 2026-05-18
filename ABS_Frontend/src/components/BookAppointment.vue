@@ -86,7 +86,7 @@ interface Branch { branchId?: string; branchName?: string; address?: string; pho
 const props = defineProps<{ branch: Branch | null, editMode?: boolean, appointment?: any }>()
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'booked', payload: { userId: string; branchId: string; serviceId: string; timeSlotId: string; reason?: string }): void
+  (e: 'booked', payload: any): void
 }>()
 
 const selectedSlot = ref('')
@@ -144,7 +144,7 @@ async function loadTimeSlots(branchID?: string) {
       .filter((it: any) => {
         if (!it) return false
         if (it.available === true) return true
-        // when editing, include the appointment's original timeslot even if not available
+        
         if (edit && ap) {
           const targetTs = ap.timeSlotId || ap.timeSlot || ap.slot || null
           if (targetTs && (it.id === targetTs || it.id === ap.timeSlotId)) return true
@@ -200,10 +200,32 @@ async function loadTimeSlots(branchID?: string) {
           selectedSlot.value = match.id
           if (match.dateIso) selectedDate.value = match.dateIso
         }
+        else {
+          
+          
+          const apStart = ap.startTime || ap.timeSlotStart || ap.start || null
+          const apEnd = ap.endTime || ap.timeSlotEnd || ap.end || null
+          if (apStart) {
+            try {
+              const s = new Date(apStart)
+              const e = apEnd ? new Date(apEnd) : null
+              const dateIso = s.toISOString().slice(0,10)
+              const st = s.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              const et = e ? e.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+              const genId = ap.timeSlotId || `appt-${String(branchID)}-${dateIso}-${st.replace(/[: ]/g,'')}`
+              const label = et ? `${st} - ${et}` : st
+              const synthetic = { id: genId, label, available: false, dateIso, __orig: { id: ap.timeSlotId || null, startTime: apStart, endTime: apEnd } }
+              
+              apiTimeSlots.value = [synthetic, ...apiTimeSlots.value]
+              selectedSlot.value = synthetic.id
+              if (synthetic.dateIso) selectedDate.value = synthetic.dateIso
+            } catch {}
+          }
+        }
       }
     }
   } catch (e) {
-    // ignore
+    
   }
 }
 
@@ -291,7 +313,26 @@ async function submit() {
       resp = await api.post('/appointment/save', payload)
       success.value = 'Booking confirmed.'
     }
-  emit('booked', resp?.data || payload)
+
+    
+  const matched = apiTimeSlots.value.find((s: any) => s.id === selectedSlot.value) as any
+  const slotLabel = matched?.label || ''
+    const slotDate = sel?.dateIso || selectedDate.value || ''
+    const displayDate = slotDate ? (new Date(slotDate).toLocaleDateString()) : ''
+    const timeDisplay = slotLabel ? (displayDate ? `${displayDate} ${slotLabel}` : slotLabel) : displayDate
+
+    const confirmation = {
+      branchName: (props.branch as any)?.branchName || '',
+      branchAddress: (props.branch as any)?.address || (props.branch as any)?.branchAddress || '',
+      branchPhone: (props.branch as any)?.phoneNumber || (props.branch as any)?.phone || '',
+      branchEmail: (props.branch as any)?.email || '',
+  serviceName: selectedService.value ? (selectedService.value.name || '') : '',
+      time: timeDisplay,
+      reason: reasonText,
+      raw: resp?.data || null 
+    }
+
+  emit('booked', confirmation)
   } catch (e: any) {
     let msg = 'Booking failed'
     try {
@@ -316,18 +357,18 @@ async function submit() {
 </script>
 
 <style scoped>
-/* ===== MODAL BACKDROP ===== */
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(15,23,42,0.55);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: 100;
+  backdrop-filter: blur(2px);
 }
 
-/* ===== MODAL CONTAINER ===== */
 .modal {
   background: #ffffff;
   border-radius: 14px;
@@ -338,7 +379,6 @@ async function submit() {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* ===== HEADER ===== */
 .modal-header {
   padding: 16px 20px;
   background: linear-gradient(135deg, #004aad, #0066cc);
@@ -369,7 +409,6 @@ async function submit() {
   line-height: 1;
 }
 
-/* ===== BODY ===== */
 .modal-body {
   padding: 22px 24px;
   background: #ffffff;
@@ -378,19 +417,16 @@ async function submit() {
   color: #111827;
 }
 
-/* Text spacing */
 .modal-body p {
   margin: 0 0 8px;
 }
 
-/* Section divider */
 .modal-body hr {
   border: none;
   border-top: 1px solid #e5e7eb;
   margin: 16px 0;
 }
 
-/* ===== OPERATING HOURS ===== */
 .hours-list {
   list-style: none;
   padding: 0;
@@ -403,7 +439,6 @@ async function submit() {
   color: #374151;
 }
 
-/* ===== SERVICE / INFO PANELS ===== */
 .service-desc,
 .info-panel {
   background: #f8fafc;
@@ -412,7 +447,6 @@ async function submit() {
   margin-top: 12px;
 }
 
-/* ===== FORM LAYOUT ===== */
 .booking-details {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -429,7 +463,6 @@ async function submit() {
   grid-column: 1 / -1;
 }
 
-/* ===== LABELS ===== */
 .label {
   font-size: 13px;
   font-weight: 600;
@@ -437,7 +470,6 @@ async function submit() {
   margin-bottom: 6px;
 }
 
-/* ===== INPUTS ===== */
 .input.full {
   width: 100%;
   padding: 10px 12px;
@@ -454,7 +486,6 @@ async function submit() {
   box-shadow: 0 6px 16px rgba(0, 102, 204, 0.08);
 }
 
-/* ===== FOOTER ===== */
 .modal-footer {
   padding: 16px 24px;
   background: #f9fafb;
@@ -464,7 +495,6 @@ async function submit() {
   gap: 10px;
 }
 
-/* ===== BUTTONS ===== */
 .btn {
   padding: 10px 16px;
   border-radius: 10px;

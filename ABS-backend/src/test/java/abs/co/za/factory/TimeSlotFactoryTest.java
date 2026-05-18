@@ -20,7 +20,7 @@ class TimeSlotFactoryTest {
         TimeSlot timeSlot = TimeSlotFactory.createTimeSlot(dto);
 
         assertNotNull(timeSlot);
-        //assertNotNull(timeSlot.getId());
+        
         assertEquals(dto.getStartTime(), timeSlot.getStartTime());
         assertEquals(dto.getEndTime(), timeSlot.getEndTime());
         assertTrue(timeSlot.isAvailable());

@@ -307,7 +307,6 @@ async function submitFinal() {
     justify-content: space-between
 }
 
-/* logo area */
 .logo {
     display: flex;
     gap: 16px;
