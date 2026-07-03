@@ -44,4 +44,12 @@ public class Helper {
         return password != null && password.matches(PASSWORD_REGEX);
     }
 
+    public static boolean isValidBoolean(Boolean value) {
+        return value != null;
+    }
+
+    public static boolean isAnyValidDate(LocalDateTime date) {
+        return date != null;
+    }
+
 }
