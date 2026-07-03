@@ -8,6 +8,10 @@ on:
       - 'ABS_Frontend/**'
       - '.github/workflows/frontend-main.yml'
 
+permissions:
+  contents: read
+  actions: write
+
 defaults:
   run:
     working-directory: ABS_Frontend
