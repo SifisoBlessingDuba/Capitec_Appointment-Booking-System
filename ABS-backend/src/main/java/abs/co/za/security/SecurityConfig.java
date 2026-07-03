@@ -32,8 +32,7 @@ public class SecurityConfig {
                     "/user/create",
                     "/user/login",
                     "/user/request-otp",
-                    "/user/reset-password",
-                    "/email/send"
+                    "/user/reset-password"
                 ).permitAll()
                 .requestMatchers(
                     org.springframework.http.HttpMethod.GET,
@@ -43,8 +42,7 @@ public class SecurityConfig {
                 ).permitAll()
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            .httpBasic(Customizer.withDefaults());
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

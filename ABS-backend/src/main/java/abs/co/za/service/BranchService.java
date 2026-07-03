@@ -8,15 +8,18 @@ import abs.co.za.factory.BranchFactory;
 import abs.co.za.repository.IBranchRepository;
 import abs.co.za.util.TimeSlotGenerator;
 import abs.co.za.repository.ITimeSlotRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class BranchService implements IBranchService {
 
@@ -52,6 +55,7 @@ public class BranchService implements IBranchService {
             throw new IllegalArgumentException("Branch creation failed due to invalid data.");
         }
         Branch saved = branchRepository.save(branch);
+        log.info("Branch created: {}", saved.getBranchID());
         generateSlotsForWindow(saved, LocalDate.now(), SLOT_WINDOW_DAYS);
         return mapToResponseDto(saved);
     }
@@ -80,7 +84,7 @@ public class BranchService implements IBranchService {
     }
 
     private void generateSlotsForWindow(Branch branch, LocalDate from, int days) {
-        List<TimeSlot> slots = new java.util.ArrayList<>();
+        List<TimeSlot> slots = new ArrayList<>();
         for (int i = 0; i < days; i++) {
             LocalDate date = from.plusDays(i);
             LocalDateTime dayStart = date.atStartOfDay();

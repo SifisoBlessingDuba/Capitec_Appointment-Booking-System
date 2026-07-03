@@ -2,7 +2,7 @@ package abs.co.za.controller;
 
 import abs.co.za.dto.appointmentDto.AppointmentRequestDto;
 import abs.co.za.dto.appointmentDto.AppointmentResponseDto;
-import abs.co.za.service.AppointmentService;
+import abs.co.za.service.IAppointmentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,26 +13,28 @@ import java.util.List;
 @RestController
 @RequestMapping("/appointment")
 public class AppointmentController {
-    private final AppointmentService appointmentService;
+
+    private final IAppointmentService appointmentService;
 
     @Autowired
-    public AppointmentController(AppointmentService appointmentService) {
+    public AppointmentController(IAppointmentService appointmentService) {
         this.appointmentService = appointmentService;
     }
 
     @PostMapping("/save")
-    public AppointmentResponseDto save(@Valid @RequestBody AppointmentRequestDto dto) {
-        return appointmentService.save(dto);
+    public ResponseEntity<AppointmentResponseDto> save(@Valid @RequestBody AppointmentRequestDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(appointmentService.save(dto));
     }
 
     @PutMapping("/update/{id}")
-    public AppointmentResponseDto update(@PathVariable String id, @Valid @RequestBody AppointmentRequestDto dto) {
-        return appointmentService.update(id, dto);
+    public ResponseEntity<AppointmentResponseDto> update(@PathVariable String id, @Valid @RequestBody AppointmentRequestDto dto) {
+        return ResponseEntity.ok(appointmentService.update(id, dto));
     }
 
     @GetMapping("/find-by/{id}")
-    public AppointmentResponseDto findById(@PathVariable String id) {
-        return appointmentService.findById(id);
+    public ResponseEntity<AppointmentResponseDto> findById(@PathVariable String id) {
+        AppointmentResponseDto result = appointmentService.findById(id);
+        return result != null ? ResponseEntity.ok(result) : ResponseEntity.notFound().build();
     }
 
     @GetMapping("/find-all")
