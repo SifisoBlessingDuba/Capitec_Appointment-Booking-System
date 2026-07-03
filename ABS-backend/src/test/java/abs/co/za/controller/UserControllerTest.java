@@ -45,7 +45,7 @@ class UserControllerTest {
         mockMvc.perform(post("/user/create")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.firstName").value("John"));
     }
 

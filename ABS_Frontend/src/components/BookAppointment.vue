@@ -7,31 +7,58 @@
       </header>
 
       <div class="modal-body">
-        <p v-if="branch"><font-awesome-icon icon="location-dot" class="info-icon" /><strong>{{ branch.address }}</strong></p>
-        <p><font-awesome-icon icon="phone" class="info-icon" />{{ branch?.phoneNumber }}&nbsp;&nbsp;<font-awesome-icon icon="envelope" class="info-icon" style="margin-left:6px" />{{ branch?.email }}</p>
+        <p v-if="branch">
+          <font-awesome-icon icon="location-dot" class="info-icon" /><strong>{{
+            branch.address
+          }}</strong>
+        </p>
+        <p>
+          <font-awesome-icon icon="phone" class="info-icon" />{{
+            branch?.phoneNumber
+          }}&nbsp;&nbsp;<font-awesome-icon
+            icon="envelope"
+            class="info-icon"
+            style="margin-left: 6px"
+          />{{ branch?.email }}
+        </p>
 
-        <hr style="margin:12px 0" />
+        <hr style="margin: 12px 0" />
 
         <h4>Booking details</h4>
         <div class="booking-details">
           <div class="field">
-            <label class="label"><font-awesome-icon icon="building" class="info-icon" />Service Required</label>
+            <label class="label"
+              ><font-awesome-icon icon="building" class="info-icon" />Service Required</label
+            >
             <select v-model="service" class="input full">
               <option disabled value="">-- select service --</option>
-              <option v-for="opt in serviceOptions" :key="opt.id" :value="opt.id">{{ opt.name }}</option>
+              <option v-for="opt in safeServiceOptions" :key="opt.id" :value="opt.id">
+                {{ opt.name }}
+              </option>
             </select>
           </div>
 
           <div class="field">
-            <label class="label"><font-awesome-icon icon="calendar-days" class="info-icon" />Choose a date</label>
-            <input type="date" v-model="selectedDate" class="input full" @change="onDateChange" />
+            <label class="label"
+              ><font-awesome-icon icon="calendar-days" class="info-icon" />Choose a date</label
+            >
+            <input v-model="selectedDate" type="date" class="input full" @change="onDateChange" />
           </div>
 
           <div class="field">
-            <label class="label"><font-awesome-icon icon="clock" class="info-icon" />Choose a timeslot</label>
+            <label class="label"
+              ><font-awesome-icon icon="clock" class="info-icon" />Choose a timeslot</label
+            >
             <select v-model="selectedSlot" class="input full">
               <option disabled value="">-- select --</option>
-              <option v-for="slot in timeslotList" :key="slot.id" :value="slot.id" :disabled="!slot.available">{{ slot.label }}</option>
+              <option
+                v-for="slot in timeslotList"
+                :key="slot.id"
+                :value="slot.id"
+                :disabled="!slot.available"
+              >
+                {{ slot.label }}
+              </option>
             </select>
           </div>
 
@@ -44,21 +71,42 @@
         <p v-if="error" class="text-red">{{ error }}</p>
         <p v-if="success" class="text-green">{{ success }}</p>
 
-        <div class="service-desc" v-if="service || serviceOptions.length" style="margin-top:14px;padding-top:12px;border-top:1px dashed #eee">
-          <h4 style="margin:0 0 8px 0">Service details</h4>
+        <div
+          v-if="service || safeServiceOptions.length"
+          class="service-desc"
+          style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #eee"
+        >
+          <h4 style="margin: 0 0 8px 0">Service details</h4>
           <div v-if="selectedService && selectedService.description">
-            <p class="muted">{{ typeof selectedService.description === 'string' ? selectedService.description : (selectedService.description || []).join(' ') }}</p>
+            <p class="muted">
+              {{
+                typeof selectedService.description === 'string'
+                  ? selectedService.description
+                  : (selectedService.description || []).join(' ')
+              }}
+            </p>
           </div>
           <div v-else-if="serviceDescription.length">
-            <ul style="margin:0;padding-left:18px">
+            <ul style="margin: 0; padding-left: 18px">
               <li v-for="(line, idx) in serviceDescription" :key="idx" class="muted">{{ line }}</li>
             </ul>
           </div>
 
-          <div v-if="selectedService && selectedService.requirements && selectedService.requirements.length" style="margin-top:8px">
+          <div
+            v-if="
+              selectedService && selectedService.requirements && selectedService.requirements.length
+            "
+            style="margin-top: 8px"
+          >
             <strong>Please bring the following:</strong>
-            <ul style="margin:6px 0 0 18px">
-              <li v-for="(requirement, index) in selectedService.requirements" :key="index" class="muted">{{ requirement }}</li>
+            <ul style="margin: 6px 0 0 18px">
+              <li
+                v-for="(requirement, index) in selectedService.requirements"
+                :key="index"
+                class="muted"
+              >
+                {{ requirement }}
+              </li>
             </ul>
           </div>
         </div>
@@ -66,10 +114,13 @@
 
       <footer class="modal-footer">
         <button class="btn secondary" @click="close">Cancel</button>
-        <button class="btn primary" @click="submit" :disabled="loading">
+        <button class="btn primary" :disabled="loading" @click="submit">
           <span v-if="loading">Booking...</span>
           <span v-else>
-            <font-awesome-icon :icon="props.editMode ? 'pen' : 'calendar-plus'" style="margin-right:6px" />
+            <font-awesome-icon
+              :icon="props.editMode ? 'pen' : 'calendar-plus'"
+              style="margin-right: 6px"
+            />
             {{ props.editMode ? 'Update' : 'Book' }}
           </span>
         </button>
@@ -78,61 +129,72 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { useServices } from '../composables/useServices'
-import { useAvailableTimeslots } from '../composables/useTimeslots'
-import { useBookAppointment, useUpdateAppointment } from '../composables/useAppointments'
-import type { Branch } from '../api/branches'
-import type { TimeSlot } from '../api/timeslots'
+import { ref, computed, watch } from 'vue';
+import { useServices } from '../composables/useServices';
+import { useAvailableTimeslots } from '../composables/useTimeslots';
+import { useBookAppointment, useUpdateAppointment } from '../composables/useAppointments';
+import type { Branch } from '../api/branches';
+import type { TimeSlot } from '../api/timeslots';
+import auth from '../services/auth';
 
-const props = defineProps<{ branch: Branch | null; editMode?: boolean; appointment?: any }>()
+const props = defineProps<{ branch: Branch | null; editMode?: boolean; appointment?: any }>();
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'booked', payload: any): void
-}>()
+  (e: 'close'): void;
+  (e: 'booked', payload: any): void;
+}>();
 
-const selectedSlot = ref('')
-const selectedDate = ref('')
-const service = ref('')
-const description = ref('')
-const error = ref('')
-const success = ref('')
+const selectedSlot = ref('');
+const selectedDate = ref('');
+const service = ref('');
+const description = ref('');
+const error = ref('');
+const success = ref('');
 
-const branchId = computed(() => props.branch?.branchId ?? '')
+const branchId = computed(() => props.branch?.branchId ?? '');
 
-const { data: serviceOptions } = useServices()
-const { data: rawSlots, isLoading: slotsLoading } = useAvailableTimeslots(branchId)
+const { data: serviceOptions } = useServices();
+const { data: rawSlots } = useAvailableTimeslots(branchId);
 
-const selectedService = computed(() => (serviceOptions.value ?? []).find((serviceOption) => serviceOption.id === service.value))
+const safeServiceOptions = computed(() => serviceOptions.value ?? []);
+const selectedService = computed(() =>
+  safeServiceOptions.value.find((serviceOption) => serviceOption.id === service.value)
+);
 const serviceDescription = computed(() => {
-  const desc = selectedService.value?.description
-  if (!desc) return []
-  return Array.isArray(desc) ? desc : [desc]
-})
+  const desc = selectedService.value?.description;
+  if (!desc) return [];
+  return Array.isArray(desc) ? desc : [desc];
+});
 
-type SlotWithOrig = TimeSlot & { __orig?: any }
+type SlotWithOrig = TimeSlot & { __orig?: any };
 
 const apiTimeSlots = computed<SlotWithOrig[]>(() => {
-  const slots: SlotWithOrig[] = (rawSlots.value ?? []).map((slot) => ({ ...slot, __orig: slot }))
+  const slots: SlotWithOrig[] = (rawSlots.value ?? []).map((slot) => ({ ...slot, __orig: slot }));
 
   if (props.editMode && props.appointment) {
-    const ap = props.appointment
-    const targetId = ap.timeSlotId ?? null
-    const apStart = ap.startTime ?? ap.timeSlotStart ?? ap.start ?? null
+    const ap = props.appointment;
+    const targetId = ap.timeSlotId ?? null;
+    const apStart = ap.startTime ?? ap.timeSlotStart ?? ap.start ?? null;
 
     const alreadyPresent = slots.some(
       (slot) =>
         slot.id === targetId ||
-        (apStart && slot.startTime && new Date(slot.startTime).toISOString() === new Date(apStart).toISOString())
-    )
+        (apStart &&
+          slot.startTime &&
+          new Date(slot.startTime).toISOString() === new Date(apStart).toISOString())
+    );
 
     if (!alreadyPresent && apStart) {
       try {
-        const slotStartDate = new Date(apStart)
-        const slotEndDate = ap.endTime ? new Date(ap.endTime) : null
-        const dateIso = slotStartDate.toISOString().slice(0, 10)
-        const startTimeStr = slotStartDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        const endTimeStr = slotEndDate ? slotEndDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+        const slotStartDate = new Date(apStart);
+        const slotEndDate = ap.endTime ? new Date(ap.endTime) : null;
+        const dateIso = slotStartDate.toISOString().slice(0, 10);
+        const startTimeStr = slotStartDate.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        const endTimeStr = slotEndDate
+          ? slotEndDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : '';
         const synthetic: SlotWithOrig = {
           id: targetId ?? `appt-${branchId.value}-${dateIso}-${startTimeStr.replace(/[: ]/g, '')}`,
           label: endTimeStr ? `${startTimeStr} - ${endTimeStr}` : startTimeStr,
@@ -141,57 +203,61 @@ const apiTimeSlots = computed<SlotWithOrig[]>(() => {
           available: false,
           dateIso,
           __orig: { id: targetId, startTime: apStart, endTime: ap.endTime ?? null },
-        }
-        return [synthetic, ...slots]
+        };
+        return [synthetic, ...slots];
       } catch {}
     }
   }
-  return slots
-})
+  return slots;
+});
 
 const timeslotList = computed(() => {
-  if (!selectedDate.value) return apiTimeSlots.value
-  return apiTimeSlots.value.filter((slot) => slot.dateIso === selectedDate.value)
-})
+  if (!selectedDate.value) return apiTimeSlots.value;
+  return apiTimeSlots.value.filter((slot) => slot.dateIso === selectedDate.value);
+});
 
 watch(
   () => props.appointment,
   (ap) => {
-    if (!ap) return
-    service.value = ap.serviceId ?? ap.service ?? ''
-    description.value = ap.reason ?? ''
-    const ts = ap.timeSlotId ?? ap.timeSlot ?? ap.slot ?? null
-    if (ts) selectedSlot.value = ts
-    const apStart = ap.startTime ?? ap.timeSlotStart ?? ap.start ?? null
+    if (!ap) return;
+    service.value = ap.serviceId ?? ap.service ?? '';
+    description.value = ap.reason ?? '';
+    const ts = ap.timeSlotId ?? ap.timeSlot ?? ap.slot ?? null;
+    if (ts) selectedSlot.value = ts;
+    const apStart = ap.startTime ?? ap.timeSlotStart ?? ap.start ?? null;
     if (apStart) {
-      try { selectedDate.value = new Date(apStart).toISOString().slice(0, 10) } catch {}
+      try {
+        selectedDate.value = new Date(apStart).toISOString().slice(0, 10);
+      } catch {}
     }
   },
   { immediate: true }
-)
+);
 
 watch(apiTimeSlots, (slots) => {
   if (!selectedSlot.value && slots.length) {
-    selectedSlot.value = slots[0]!.id
-    if (slots[0]!.dateIso) selectedDate.value = slots[0]!.dateIso
+    selectedSlot.value = slots[0]!.id;
+    if (slots[0]!.dateIso) selectedDate.value = slots[0]!.dateIso;
   }
-})
+});
 
 function onDateChange() {
-  const first = apiTimeSlots.value.find((slot) => slot.dateIso === selectedDate.value)
-  if (first) selectedSlot.value = first.id
+  const first = apiTimeSlots.value.find((slot) => slot.dateIso === selectedDate.value);
+  if (first) selectedSlot.value = first.id;
 }
 
-const { mutate: bookMutate, isPending: bookPending } = useBookAppointment()
-const { mutate: updateMutate, isPending: updatePending } = useUpdateAppointment()
-const loading = computed(() => bookPending.value || updatePending.value)
+const { mutate: bookMutate, isPending: bookPending } = useBookAppointment();
+const { mutate: updateMutate, isPending: updatePending } = useUpdateAppointment();
+const loading = computed(() => bookPending.value || updatePending.value);
 
-function close() { emit('close') }
+function close() {
+  emit('close');
+}
 
 function buildConfirmation(sel: SlotWithOrig | undefined, reasonText: string) {
-  const slotLabel = sel?.label ?? ''
-  const slotDate = sel?.dateIso ?? selectedDate.value ?? ''
-  const displayDate = slotDate ? new Date(slotDate).toLocaleDateString() : ''
+  const slotLabel = sel?.label ?? '';
+  const slotDate = sel?.dateIso ?? selectedDate.value ?? '';
+  const displayDate = slotDate ? new Date(slotDate).toLocaleDateString() : '';
   return {
     branchName: props.branch?.branchName ?? '',
     branchAddress: (props.branch as any)?.address ?? '',
@@ -200,31 +266,44 @@ function buildConfirmation(sel: SlotWithOrig | undefined, reasonText: string) {
     serviceName: selectedService.value?.name ?? '',
     time: slotLabel ? (displayDate ? `${displayDate} ${slotLabel}` : slotLabel) : displayDate,
     reason: reasonText,
-  }
+  };
 }
 
 function resolveApiError(err: any): string {
-  const resp = err?.response?.data
-  if (!resp) return err?.message ?? 'Operation failed'
-  if (typeof resp === 'string') return resp
-  return resp.message ?? resp.error ?? JSON.stringify(resp)
+  const resp = err?.response?.data;
+  if (!resp) return err?.message ?? 'Operation failed';
+  if (typeof resp === 'string') return resp;
+  return resp.message ?? resp.error ?? JSON.stringify(resp);
 }
 
 function submit() {
-  error.value = ''
-  success.value = ''
-  if (!props.branch) return
-  if (!selectedSlot.value) { error.value = 'Please select a timeslot'; return }
-  if (!service.value) { error.value = 'Please select a service'; return }
+  error.value = '';
+  success.value = '';
+  if (!props.branch) return;
+  if (!selectedSlot.value) {
+    error.value = 'Please select a timeslot';
+    return;
+  }
+  if (!service.value) {
+    error.value = 'Please select a service';
+    return;
+  }
 
-  let storedUser: any = null
-  try { storedUser = JSON.parse(localStorage.getItem('user') ?? 'null') } catch {}
-  const userId = (storedUser?.user ?? storedUser)?.uuid ?? ''
-  if (!userId) { error.value = 'You must be signed in to book'; return }
-  if (!branchId.value) { error.value = 'Invalid branch selected'; return }
+  const storedUser = auth.getUser();
+  const userId = storedUser?.uuid ?? storedUser?.UUID ?? storedUser?.userId ?? '';
+  if (!userId) {
+    error.value = 'You must be signed in to book';
+    return;
+  }
+  if (!branchId.value) {
+    error.value = 'Invalid branch selected';
+    return;
+  }
 
-  const reasonText = description.value.trim() || 'Consultation'
-  const sel = apiTimeSlots.value.find((slot) => slot.id === selectedSlot.value) as SlotWithOrig | undefined
+  const reasonText = description.value.trim() || 'Consultation';
+  const sel = apiTimeSlots.value.find((slot) => slot.id === selectedSlot.value) as
+    | SlotWithOrig
+    | undefined;
 
   const payload = {
     userId,
@@ -234,33 +313,47 @@ function submit() {
     startTime: sel?.__orig?.startTime ?? sel?.__orig?.start ?? undefined,
     endTime: sel?.__orig?.endTime ?? sel?.__orig?.end ?? undefined,
     reason: reasonText,
-  }
+  };
 
-  const apId = props.appointment?.id ?? props.appointment?.ID ?? props.appointment?._id ?? props.appointment?.appointmentId ?? null
+  const apId =
+    props.appointment?.id ??
+    props.appointment?.ID ??
+    props.appointment?._id ??
+    props.appointment?.appointmentId ??
+    null;
 
   if (props.editMode && apId) {
     updateMutate(
       { id: apId, payload },
       {
-        onSuccess: () => { success.value = 'Appointment updated.'; emit('booked', buildConfirmation(sel, reasonText)) },
-        onError: (err: any) => { error.value = resolveApiError(err) },
+        onSuccess: () => {
+          success.value = 'Appointment updated.';
+          emit('booked', buildConfirmation(sel, reasonText));
+        },
+        onError: (err: any) => {
+          error.value = resolveApiError(err);
+        },
       }
-    )
+    );
   } else {
     bookMutate(payload, {
-      onSuccess: () => { success.value = 'Booking confirmed.'; emit('booked', buildConfirmation(sel, reasonText)) },
-      onError: (err: any) => { error.value = resolveApiError(err) },
-    })
+      onSuccess: () => {
+        success.value = 'Booking confirmed.';
+        emit('booked', buildConfirmation(sel, reasonText));
+      },
+      onError: (err: any) => {
+        error.value = resolveApiError(err);
+      },
+    });
   }
 }
 </script>
 
 <style scoped>
-
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15,23,42,0.55);
+  background: rgba(15, 23, 42, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -275,7 +368,12 @@ function submit() {
   width: 100%;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
   overflow: hidden;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
 }
 
 .modal-header {
@@ -386,7 +484,9 @@ function submit() {
   border: 1px solid #e6edf8;
   background: #fbfdff;
   font-size: 14px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .input.full:focus {
@@ -430,5 +530,4 @@ function submit() {
 .btn.secondary:hover {
   background: #d1d5db;
 }
-
 </style>

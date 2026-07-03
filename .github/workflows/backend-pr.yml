@@ -28,6 +28,16 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Trust corporate CA certificate
+        run: |
+          echo | openssl s_client -connect repo.maven.apache.org:443 2>/dev/null \
+            | openssl x509 > /tmp/corp-ca.crt
+          "$JAVA_HOME/bin/keytool" -importcert -noprompt \
+            -alias corp-proxy-ca \
+            -file /tmp/corp-ca.crt \
+            -keystore "$JAVA_HOME/lib/security/cacerts" \
+            -storepass changeit || true
+
       - name: Start PostgreSQL container
         run: |
           docker run -d \
@@ -58,12 +68,12 @@ jobs:
         run: docker rm -f abs-postgres-pr-${{ github.run_id }} || true
 
       - name: Upload test reports
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports-pr-${{ github.event.pull_request.number }}
           path: ABS-backend/target/surefire-reports/
-          retention-days: 7
+          retention-days: 3
 
   build:
     name: Build JAR
@@ -80,6 +90,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: 'maven'
+
+      - name: Trust corporate CA certificate
+        run: |
+          echo | openssl s_client -connect repo.maven.apache.org:443 2>/dev/null \
+            | openssl x509 > /tmp/corp-ca.crt
+          "$JAVA_HOME/bin/keytool" -importcert -noprompt \
+            -alias corp-proxy-ca \
+            -file /tmp/corp-ca.crt \
+            -keystore "$JAVA_HOME/lib/security/cacerts" \
+            -storepass changeit || true
 
       - name: Build production JAR
         run: ./mvnw package -DskipTests

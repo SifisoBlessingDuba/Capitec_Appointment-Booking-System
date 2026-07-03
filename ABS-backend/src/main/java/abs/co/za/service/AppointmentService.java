@@ -4,6 +4,7 @@ import abs.co.za.domain.*;
 import abs.co.za.dto.appointmentDto.AppointmentRequestDto;
 import abs.co.za.dto.appointmentDto.AppointmentResponseDto;
 import abs.co.za.repository.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class AppointmentService implements IAppointmentService {
 
@@ -53,6 +55,7 @@ public class AppointmentService implements IAppointmentService {
             throw new IllegalArgumentException("Cannot select a timeslot in the past.");
         }
         Appointment saved = appointmentRepository.save(appointment);
+        log.info("Appointment booked: id={}, user={}", saved.getID(), dto.getUserId());
         sendConfirmationEmail(saved);
         return mapToResponseDto(saved);
     }
@@ -127,6 +130,7 @@ public class AppointmentService implements IAppointmentService {
         if (dto.getReason() != null) existing.setReason(dto.getReason());
 
         Appointment saved = appointmentRepository.save(existing);
+        log.info("Appointment updated: {}", appointmentId);
         return mapToResponseDto(saved);
     }
 
@@ -167,6 +171,7 @@ public class AppointmentService implements IAppointmentService {
         String branchName = existing.getBranch() != null ? existing.getBranch().getBranchName() : "";
         String startTime = existing.getTimeSlot() != null ? existing.getTimeSlot().getStartTime().format(EMAIL_FMT) : "";
         appointmentRepository.deleteById(appointmentId);
+        log.info("Appointment cancelled: {}", appointmentId);
         if (userEmail != null) {
             emailService.sendBookingCancellation(userEmail, firstName, branchName, startTime);
         }

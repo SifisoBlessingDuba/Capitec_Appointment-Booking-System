@@ -8,6 +8,7 @@ import abs.co.za.factory.UserFactory;
 import abs.co.za.repository.IUserRepository;
 import abs.co.za.util.Helper;
 import abs.co.za.util.OtpStore;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 public class UserService implements IUserService {
 
@@ -35,37 +37,7 @@ public class UserService implements IUserService {
 
     @Override
     public UserResponseDto save(UserRequestDto dto) {
-        if (isBlank(dto.getFirstName()) || isBlank(dto.getLastName()) || isBlank(dto.getEmail()) ||
-            isBlank(dto.getPhoneNumber()) || isBlank(dto.getNationalID()) || isBlank(dto.getPassword())) {
-            throw new IllegalArgumentException("All required fields must be provided.");
-        }
-        if (!Helper.isValidEmail(dto.getEmail())) {
-            throw new IllegalArgumentException("Invalid email format.");
-        }
-        if (userRepository.existsByEmail(dto.getEmail())) {
-            throw new IllegalArgumentException("Email already exists.");
-        }
-        if (!Helper.isValidPhone(dto.getPhoneNumber())) {
-            throw new IllegalArgumentException("Invalid phone number.");
-        }
-        if (userRepository.existsByPhoneNumber(dto.getPhoneNumber())) {
-            throw new IllegalArgumentException("Phone number already exists.");
-        }
-        if (!Helper.isValidIdNumber(dto.getNationalID())) {
-            throw new IllegalArgumentException("Invalid national ID.");
-        }
-        if (userRepository.existsByNationalID(dto.getNationalID())) {
-            throw new IllegalArgumentException("National ID already exists.");
-        }
-        if (dto.getDateOfBirth() == null || dto.getDateOfBirth().isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Date of birth must not be in the future.");
-        }
-        if (!isAtLeast18(dto.getDateOfBirth())) {
-            throw new IllegalArgumentException("User must be at least 18 years old.");
-        }
-        if (!Helper.isValidPassword(dto.getPassword())) {
-            throw new IllegalArgumentException("Password does not meet required format.");
-        }
+        validateNewUser(dto);
         String encodedPassword = passwordEncoder.encode(dto.getPassword());
         dto.setPassword(encodedPassword);
         User user = UserFactory.createUser(dto);
@@ -73,13 +45,14 @@ public class UserService implements IUserService {
             throw new IllegalArgumentException("User creation failed due to invalid data.");
         }
         User saved = userRepository.save(user);
+        log.info("User created: {}", saved.getEmail());
         emailService.sendWelcome(saved.getEmail(), saved.getFirstName());
         return mapToResponseDto(saved);
     }
 
     @Override
     public UserResponseDto update(UserRequestDto dto) {
-        if (dto.getUuid() == null || dto.getUuid().isEmpty()) {
+        if (Helper.isNullOrEmpty(dto.getUuid())) {
             throw new IllegalArgumentException("User ID (uuid) is required for update.");
         }
         Optional<User> existingOpt = userRepository.findById(dto.getUuid());
@@ -109,6 +82,7 @@ public class UserService implements IUserService {
         existing.setRole(dto.getRole());
         existing.setDateOfBirth(dto.getDateOfBirth());
         User saved = userRepository.save(existing);
+        log.info("User updated: {}", saved.getEmail());
         return mapToResponseDto(saved);
     }
 
@@ -153,6 +127,7 @@ public class UserService implements IUserService {
         userRepository.findByEmail(email).ifPresent(user -> {
             String otp = otpStore.generate(email);
             emailService.sendOtp(email, otp);
+            log.info("OTP sent for: {}", email);
         });
     }
 
@@ -165,12 +140,49 @@ public class UserService implements IUserService {
             throw new IllegalArgumentException("Password does not meet required format.");
         }
         if (!otpStore.verify(dto.getEmail(), dto.getOtp())) {
+            log.warn("Invalid or expired OTP attempt for: {}", dto.getEmail());
             throw new IllegalArgumentException("Invalid or expired OTP.");
         }
         User user = userRepository.findByEmail(dto.getEmail())
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
         user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         userRepository.save(user);
+        log.info("Password reset for: {}", dto.getEmail());
+    }
+
+    private void validateNewUser(UserRequestDto dto) {
+        if (Helper.isNullOrEmpty(dto.getFirstName()) || Helper.isNullOrEmpty(dto.getLastName()) ||
+            Helper.isNullOrEmpty(dto.getEmail()) || Helper.isNullOrEmpty(dto.getPhoneNumber()) ||
+            Helper.isNullOrEmpty(dto.getNationalID()) || Helper.isNullOrEmpty(dto.getPassword())) {
+            throw new IllegalArgumentException("All required fields must be provided.");
+        }
+        if (!Helper.isValidEmail(dto.getEmail())) {
+            throw new IllegalArgumentException("Invalid email format.");
+        }
+        if (userRepository.existsByEmail(dto.getEmail())) {
+            throw new IllegalArgumentException("Email already exists.");
+        }
+        if (!Helper.isValidPhone(dto.getPhoneNumber())) {
+            throw new IllegalArgumentException("Invalid phone number.");
+        }
+        if (userRepository.existsByPhoneNumber(dto.getPhoneNumber())) {
+            throw new IllegalArgumentException("Phone number already exists.");
+        }
+        if (!Helper.isValidIdNumber(dto.getNationalID())) {
+            throw new IllegalArgumentException("Invalid national ID.");
+        }
+        if (userRepository.existsByNationalID(dto.getNationalID())) {
+            throw new IllegalArgumentException("National ID already exists.");
+        }
+        if (dto.getDateOfBirth() == null || dto.getDateOfBirth().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Date of birth must not be in the future.");
+        }
+        if (!isAtLeast18(dto.getDateOfBirth())) {
+            throw new IllegalArgumentException("User must be at least 18 years old.");
+        }
+        if (!Helper.isValidPassword(dto.getPassword())) {
+            throw new IllegalArgumentException("Password does not meet required format.");
+        }
     }
 
     private UserResponseDto mapToResponseDto(User user) {
@@ -185,10 +197,6 @@ public class UserService implements IUserService {
                 .dateOfBirth(user.getDateOfBirth())
                 .createdAt(user.getCreatedAt())
                 .build();
-    }
-
-    private boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
     }
 
     private boolean isAtLeast18(LocalDate dob) {

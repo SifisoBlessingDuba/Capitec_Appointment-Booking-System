@@ -5,8 +5,9 @@ import abs.co.za.dto.userDto.UserResponseDto;
 import abs.co.za.dto.userDto.LoginRequestDto;
 import abs.co.za.dto.userDto.EmailRequestDto;
 import abs.co.za.dto.userDto.ResetPasswordRequestDto;
-import abs.co.za.service.UserService;
+import abs.co.za.service.IUserService;
 import abs.co.za.security.JwtUtil;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -18,30 +19,32 @@ import org.springframework.http.ResponseEntity;
 @RestController
 @RequestMapping("/user")
 public class UserController {
-    private final UserService userService;
+
+    private final IUserService userService;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
     @Autowired
-    public UserController(UserService userService, AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
+    public UserController(IUserService userService, AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
         this.userService = userService;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
     }
 
     @PostMapping("/create")
-    public UserResponseDto create(@RequestBody UserRequestDto userRequestDto) {
-            return userService.save(userRequestDto);
+    public ResponseEntity<UserResponseDto> create(@Valid @RequestBody UserRequestDto userRequestDto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.save(userRequestDto));
     }
 
     @PutMapping("/update")
-    public UserResponseDto update(@RequestBody UserRequestDto userRequestDto) {
-            return userService.update(userRequestDto);
+    public ResponseEntity<UserResponseDto> update(@Valid @RequestBody UserRequestDto userRequestDto) {
+        return ResponseEntity.ok(userService.update(userRequestDto));
     }
 
     @GetMapping("/find-by/{id}")
-    public UserResponseDto findById(@PathVariable String id) {
-        return userService.findById(id);
+    public ResponseEntity<UserResponseDto> findById(@PathVariable String id) {
+        UserResponseDto result = userService.findById(id);
+        return result != null ? ResponseEntity.ok(result) : ResponseEntity.notFound().build();
     }
 
     @PostMapping("/login")
