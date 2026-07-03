@@ -15,22 +15,7 @@ defaults:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_DB: ABS_DB_TEST
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -43,10 +28,22 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Start PostgreSQL container
+        run: |
+          docker run -d \
+            --name abs-postgres-pr-${{ github.run_id }} \
+            -e POSTGRES_DB=ABS_DB_TEST \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -p 5433:5432 \
+            postgres:15
+          echo "Waiting for PostgreSQL to be ready..."
+          until docker exec abs-postgres-pr-${{ github.run_id }} pg_isready -U postgres; do sleep 2; done
+
       - name: Run unit tests
         run: ./mvnw test
         env:
-          DB_URL: jdbc:postgresql://localhost:5432/ABS_DB_TEST
+          DB_URL: jdbc:postgresql://localhost:5433/ABS_DB_TEST
           DB_USERNAME: postgres
           DB_PASSWORD: postgres
           JWT_SECRET: TestSecretKeyForCIThatIsAtLeast32Chars
@@ -55,6 +52,10 @@ jobs:
           MAIL_PORT: 587
           MAIL_USERNAME: test@example.com
           MAIL_PASSWORD: placeholder
+
+      - name: Stop and remove PostgreSQL container
+        if: always()
+        run: docker rm -f abs-postgres-pr-${{ github.run_id }} || true
 
       - name: Upload test reports
         if: always()
@@ -66,7 +67,7 @@ jobs:
 
   build:
     name: Build JAR
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: test
 
     steps:

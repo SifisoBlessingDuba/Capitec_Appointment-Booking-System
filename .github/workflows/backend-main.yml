@@ -1,19 +1,12 @@
-name: Backend CI
+name: Backend — Main
 
 on:
   push:
     branches:
       - main
-      - 'Sifiso/Feature/**'
     paths:
       - 'ABS-backend/**'
-      - '.github/workflows/backend-ci.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'ABS-backend/**'
-      - '.github/workflows/backend-ci.yml'
+      - '.github/workflows/backend-main.yml'
 
 defaults:
   run:
@@ -22,22 +15,7 @@ defaults:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_DB: ABS_DB_TEST
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -50,10 +28,22 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Start PostgreSQL container
+        run: |
+          docker run -d \
+            --name abs-postgres-main-${{ github.run_id }} \
+            -e POSTGRES_DB=ABS_DB_TEST \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -p 5433:5432 \
+            postgres:15
+          echo "Waiting for PostgreSQL to be ready..."
+          until docker exec abs-postgres-main-${{ github.run_id }} pg_isready -U postgres; do sleep 2; done
+
       - name: Run unit tests
         run: ./mvnw test
         env:
-          DB_URL: jdbc:postgresql://localhost:5432/ABS_DB_TEST
+          DB_URL: jdbc:postgresql://localhost:5433/ABS_DB_TEST
           DB_USERNAME: postgres
           DB_PASSWORD: postgres
           JWT_SECRET: TestSecretKeyForCIThatIsAtLeast32Chars
@@ -63,17 +53,21 @@ jobs:
           MAIL_USERNAME: test@example.com
           MAIL_PASSWORD: placeholder
 
+      - name: Stop and remove PostgreSQL container
+        if: always()
+        run: docker rm -f abs-postgres-main-${{ github.run_id }} || true
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-reports
+          name: surefire-reports-${{ github.sha }}
           path: ABS-backend/target/surefire-reports/
-          retention-days: 7
+          retention-days: 14
 
   build:
     name: Build JAR
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: test
 
     steps:
@@ -93,28 +87,18 @@ jobs:
       - name: Upload JAR artefact
         uses: actions/upload-artifact@v4
         with:
-          name: backend-jar
+          name: backend-jar-${{ github.sha }}
           path: ABS-backend/target/*.jar
-          retention-days: 7
+          retention-days: 14
 
   docker:
     name: Docker Build Check
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: build
-    if: github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Build image (local — no push)
-        uses: docker/build-push-action@v5
-        with:
-          context: ABS-backend
-          push: false
-          tags: abs-backend:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+        run: docker build -t abs-backend:${{ github.sha }} ABS-backend

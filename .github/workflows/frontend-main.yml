@@ -15,7 +15,7 @@ defaults:
 jobs:
   lint-and-typecheck:
     name: Lint & Type Check
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -39,7 +39,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: lint-and-typecheck
 
     steps:
@@ -70,21 +70,12 @@ jobs:
 
   docker:
     name: Docker Build Check
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: build
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Build image (local — no push)
-        uses: docker/build-push-action@v5
-        with:
-          context: ABS_Frontend
-          push: false
-          tags: abs-frontend:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+        run: docker build -t abs-frontend:${{ github.sha }} ABS_Frontend
