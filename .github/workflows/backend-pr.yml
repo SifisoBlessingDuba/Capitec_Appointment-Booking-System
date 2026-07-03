@@ -68,12 +68,12 @@ jobs:
         run: docker rm -f abs-postgres-pr-${{ github.run_id }} || true
 
       - name: Upload test reports
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports-pr-${{ github.event.pull_request.number }}
           path: ABS-backend/target/surefire-reports/
-          retention-days: 7
+          retention-days: 3
 
   build:
     name: Build JAR

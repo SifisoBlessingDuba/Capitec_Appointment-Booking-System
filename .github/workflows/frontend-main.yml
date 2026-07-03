@@ -66,7 +66,7 @@ jobs:
         with:
           name: frontend-dist-${{ github.sha }}
           path: ABS_Frontend/dist/
-          retention-days: 14
+          retention-days: 3
 
   docker:
     name: Docker Build Check
