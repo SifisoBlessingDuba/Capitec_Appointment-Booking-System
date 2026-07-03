@@ -33,7 +33,7 @@ class UserFactoryTest {
         assertEquals("Duba", user.getLastName());
         assertEquals("sifiso@gmail.com", user.getEmail());
         assertEquals("0835551234", user.getPhoneNumber());
-        assertEquals("9901011234567", user.getNationalID());
+        assertEquals("9901011234087", user.getNationalID());
         assertEquals("Sifiso@1234", user.getPassword());
     }
 
