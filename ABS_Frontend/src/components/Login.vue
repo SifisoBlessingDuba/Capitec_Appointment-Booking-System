@@ -15,12 +15,12 @@
                 <h2 class="form-title">Sign in to your account</h2>
                 <form @submit.prevent="submit" class="form" aria-label="Login form">
                     <div>
-                        <label for="email" class="label">Email</label>
+                        <label for="email" class="label"><font-awesome-icon icon="envelope" class="field-icon" />Email</label>
                         <input id="email" v-model="form.email" name="email" type="text" autocomplete="email" required
                             class="input" />
                     </div>
                     <div>
-                        <label for="password" class="label">Password</label>
+                        <label for="password" class="label"><font-awesome-icon icon="lock" class="field-icon" />Password</label>
                         <input id="password" v-model="form.password" name="password" type="password"
                             autocomplete="current-password" required class="input" />
                     </div>
@@ -31,7 +31,7 @@
                     </div>
                     <div>
                         <button type="submit" @click.prevent="submit" :disabled="loading" class="btn">
-                            <span v-if="!loading">Sign in</span>
+                            <span v-if="!loading"><font-awesome-icon icon="right-to-bracket" style="margin-right:7px" />Sign in</span>
                             <span v-else>Signing in...</span>
                         </button>
                     </div>
@@ -47,47 +47,25 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '../services/api'
-import auth from '../services/auth'
+import { useLogin } from '../composables/useAuth'
 import logo from '../assets/images/Logo.png'
 
-interface LoginForm { email: string; password: string }
-const form = ref<LoginForm>({ email: '', password: '' })
-const loading = ref(false)
+const form = ref({ email: '', password: '' })
 const error = ref<string | null>(null)
 const router = useRouter()
+const { mutate: login, isPending: loading } = useLogin()
 
-function goForgot() {
-    router.push('/forgot')
-}
+function goForgot() { router.push('/forgot') }
 
-async function submit() {
-    loading.value = true
-    error.value = null
-    try {
-        const res = await api.post('/user/login', form.value)
-        let token: string | null = null
-        let userObj: any = null
-        if (res && typeof res.data === 'string') {
-            token = res.data
-        } else {
-            token = res?.data?.token || null
-            userObj = res?.data?.user || (res?.data && typeof res.data === 'object' ? res.data : null)
-        }
-        if (userObj) { const uid = userObj?.uuid ; if (uid) userObj.userId = uid }
-        auth.setAuth(token, userObj)
-        auth.scheduleAutoLogout()
-        await router.push('/')
-    } catch (e: any) {
-        const backendData = e?.response?.data
-        if (typeof backendData === 'string') {
-            error.value = backendData
-        } else {
-            error.value = backendData?.message || 'Login failed'
-        }
-    } finally {
-        loading.value = false
-    }
+function submit() {
+  error.value = null
+  login(form.value, {
+    onSuccess: () => router.replace('/home'),
+    onError: (err: any) => {
+      const data = err?.response?.data
+      error.value = typeof data === 'string' ? data : (data?.message ?? 'Login failed')
+    },
+  })
 }
 </script>
 
@@ -233,6 +211,12 @@ async function submit() {
 
 .link:hover {
     text-decoration: underline;
+}
+
+.field-icon {
+    margin-right: 6px;
+    color: var(--capitec-blue);
+    opacity: 0.75;
 }
 
 .text-red-600 {

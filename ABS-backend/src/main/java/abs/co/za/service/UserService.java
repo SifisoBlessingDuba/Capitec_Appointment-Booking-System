@@ -1,12 +1,13 @@
 package abs.co.za.service;
 
 import abs.co.za.domain.User;
-import abs.co.za.dto.userDto.UserLoginRequestDto;
+import abs.co.za.dto.userDto.ResetPasswordRequestDto;
 import abs.co.za.dto.userDto.UserRequestDto;
 import abs.co.za.dto.userDto.UserResponseDto;
 import abs.co.za.factory.UserFactory;
 import abs.co.za.repository.IUserRepository;
 import abs.co.za.util.Helper;
+import abs.co.za.util.OtpStore;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,11 +21,16 @@ public class UserService implements IUserService {
 
     private final IUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private final OtpStore otpStore;
 
     @Autowired
-    public UserService(IUserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(IUserRepository userRepository, PasswordEncoder passwordEncoder,
+                       EmailService emailService, OtpStore otpStore) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
+        this.otpStore = otpStore;
     }
 
     @Override
@@ -67,6 +73,7 @@ public class UserService implements IUserService {
             throw new IllegalArgumentException("User creation failed due to invalid data.");
         }
         User saved = userRepository.save(user);
+        emailService.sendWelcome(saved.getEmail(), saved.getFirstName());
         return mapToResponseDto(saved);
     }
 
@@ -92,11 +99,13 @@ public class UserService implements IUserService {
         if (!Helper.isValidPassword(dto.getPassword())) {
             throw new IllegalArgumentException("Password does not meet required format.");
         }
+        if (!passwordEncoder.matches(dto.getPassword(), existing.getPassword())) {
+            throw new IllegalArgumentException("Incorrect password.");
+        }
         existing.setFirstName(dto.getFirstName());
         existing.setLastName(dto.getLastName());
         existing.setEmail(dto.getEmail());
         existing.setPhoneNumber(dto.getPhoneNumber());
-        existing.setPassword(dto.getPassword());
         existing.setRole(dto.getRole());
         existing.setDateOfBirth(dto.getDateOfBirth());
         User saved = userRepository.save(existing);
@@ -118,21 +127,6 @@ public class UserService implements IUserService {
     }
 
     @Override
-    public UserResponseDto verifyLogin(UserLoginRequestDto loginDto) {
-        if (isBlank(loginDto.getEmail()) || isBlank(loginDto.getPassword())) {
-            throw new IllegalArgumentException("Email and password are required.");
-        }
-        Optional<User> userOpt = userRepository.findByEmail(loginDto.getEmail());
-        if (userOpt.isPresent()) {
-            User user = userOpt.get();
-            if (passwordEncoder.matches(loginDto.getPassword(), user.getPassword())) {
-                return mapToResponseDto(user);
-            }
-        }
-        throw new IllegalArgumentException("Invalid email or password.");
-    }
-
-    @Override
     public UserResponseDto findByEmail(String email) {
         return userRepository.findByEmail(email).map(this::mapToResponseDto).orElse(null);
     }
@@ -151,6 +145,32 @@ public class UserService implements IUserService {
             return true;
         }
         return false;
+    }
+
+    @Override
+    public void sendOtp(String email) {
+        // Always respond the same way — don't reveal whether the email exists
+        userRepository.findByEmail(email).ifPresent(user -> {
+            String otp = otpStore.generate(email);
+            emailService.sendOtp(email, otp);
+        });
+    }
+
+    @Override
+    public void resetPassword(ResetPasswordRequestDto dto) {
+        if (dto.getEmail() == null || dto.getOtp() == null || dto.getNewPassword() == null) {
+            throw new IllegalArgumentException("Email, OTP and new password are required.");
+        }
+        if (!Helper.isValidPassword(dto.getNewPassword())) {
+            throw new IllegalArgumentException("Password does not meet required format.");
+        }
+        if (!otpStore.verify(dto.getEmail(), dto.getOtp())) {
+            throw new IllegalArgumentException("Invalid or expired OTP.");
+        }
+        User user = userRepository.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+        user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        userRepository.save(user);
     }
 
     private UserResponseDto mapToResponseDto(User user) {

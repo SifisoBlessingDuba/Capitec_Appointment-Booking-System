@@ -11,12 +11,16 @@ import abs.co.za.repository.ITimeSlotRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.time.LocalDate;
 
 @Service
 public class BranchService implements IBranchService {
+
+    private static final int SLOT_WINDOW_DAYS = 14;
 
     private final IBranchRepository branchRepository;
     private final ITimeSlotRepository timeSlotRepository;
@@ -45,17 +49,10 @@ public class BranchService implements IBranchService {
     public BranchResponseDto save(BranchRequestDto dto) {
         Branch branch = BranchFactory.createBranch(dto);
         if (branch == null) {
-            throw new IllegalArgumentException("User creation failed due to invalid data.");
+            throw new IllegalArgumentException("Branch creation failed due to invalid data.");
         }
         Branch saved = branchRepository.save(branch);
-        List<TimeSlot> slotsToSave = new java.util.ArrayList<>();
-        for (int i = 0; i < 7; i++) {
-            LocalDate date = LocalDate.now().plusDays(i);
-            slotsToSave.addAll(TimeSlotGenerator.generateTimeSlotsForBranch(saved, date));
-        }
-        if (!slotsToSave.isEmpty()) {
-            timeSlotRepository.saveAll(slotsToSave);
-        }
+        generateSlotsForWindow(saved, LocalDate.now(), SLOT_WINDOW_DAYS);
         return mapToResponseDto(saved);
     }
 
@@ -67,6 +64,36 @@ public class BranchService implements IBranchService {
     @Override
     public void deleteById(String id) {
         throw new UnsupportedOperationException("Deleting Branch is restricted to administrators");
+    }
+
+    @Override
+    public void ensureTimeSlotsForDate(String branchId, LocalDate date) {
+        Branch branch = branchRepository.findById(branchId)
+                .orElseThrow(() -> new IllegalArgumentException("Branch not found"));
+        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayEnd = date.atTime(LocalTime.MAX);
+        boolean exists = timeSlotRepository
+                .existsByBranch_BranchIDAndStartTimeBetween(branchId, dayStart, dayEnd);
+        if (!exists) {
+            generateSlotsForWindow(branch, date, 1);
+        }
+    }
+
+    private void generateSlotsForWindow(Branch branch, LocalDate from, int days) {
+        List<TimeSlot> slots = new java.util.ArrayList<>();
+        for (int i = 0; i < days; i++) {
+            LocalDate date = from.plusDays(i);
+            LocalDateTime dayStart = date.atStartOfDay();
+            LocalDateTime dayEnd = date.atTime(LocalTime.MAX);
+            boolean exists = timeSlotRepository
+                    .existsByBranch_BranchIDAndStartTimeBetween(branch.getBranchID(), dayStart, dayEnd);
+            if (!exists) {
+                slots.addAll(TimeSlotGenerator.generateTimeSlotsForBranch(branch, date));
+            }
+        }
+        if (!slots.isEmpty()) {
+            timeSlotRepository.saveAll(slots);
+        }
     }
 
     private BranchResponseDto mapToResponseDto(Branch branch) {

@@ -3,6 +3,8 @@ package abs.co.za.controller;
 import abs.co.za.dto.userDto.UserRequestDto;
 import abs.co.za.dto.userDto.UserResponseDto;
 import abs.co.za.dto.userDto.LoginRequestDto;
+import abs.co.za.dto.userDto.EmailRequestDto;
+import abs.co.za.dto.userDto.ResetPasswordRequestDto;
 import abs.co.za.service.UserService;
 import abs.co.za.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 @RestController
@@ -52,7 +55,19 @@ public class UserController {
             UserResponseDto user = userService.findByEmail(loginRequestDto.getEmail());
             return ResponseEntity.ok().body(java.util.Map.of("token", token, "user", user));
         } catch (AuthenticationException e) {
-            return ResponseEntity.status(401).body("Invalid credentials");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
         }
+    }
+
+    @PostMapping("/request-otp")
+    public ResponseEntity<String> requestOtp(@RequestBody EmailRequestDto request) {
+        userService.sendOtp(request.getEmail());
+        return ResponseEntity.ok("If that email is registered, an OTP has been sent.");
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequestDto request) {
+        userService.resetPassword(request);
+        return ResponseEntity.ok("Password reset successfully.");
     }
 }

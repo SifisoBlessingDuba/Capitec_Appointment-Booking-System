@@ -28,4 +28,6 @@ public interface ITimeSlotRepository extends JpaRepository<TimeSlot, String> {
     List<TimeSlot> findAll();
 
     List<TimeSlot> findByBranch_BranchID(String branchId);
+
+    boolean existsByBranch_BranchIDAndStartTimeBetween(String branchId, java.time.LocalDateTime start, java.time.LocalDateTime end);
 }

@@ -6,7 +6,7 @@
         <h2>My Profile</h2>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn secondary" @click="goBack">Back</button>
+        <button class="btn secondary" @click="goBack"><font-awesome-icon icon="arrow-left" style="margin-right:6px" />Back</button>
       </div>
     </header>
 
@@ -21,45 +21,44 @@
           <div class="profile-meta muted">{{ user.email || '' }}</div>
           <div class="profile-meta muted" style="margin-top:6px">{{ user.phoneNumber || '' }}</div>
           <div style="margin-top:12px">
-            <button class="btn primary" @click="startEdit">Edit profile</button>
-            <button class="btn danger" style="margin-left:8px" @click="signOut">Sign out</button>
+            <button class="btn danger" style="margin-left:8px" @click="signOut"><font-awesome-icon icon="right-from-bracket" style="margin-right:7px" />Sign out</button>
           </div>
         </aside>
 
         <section class="profile-panel card">
           <h3 style="margin-top:0">Account details</h3>
           <div class="details-grid">
-            <div class="detail-key">Date of birth</div>
+            <div class="detail-key"><font-awesome-icon icon="calendar-days" class="dkey-icon" />Date of birth</div>
             <div class="detail-val">
               <div v-if="!editing">{{ user.dateOfBirth || '—' }}</div>
               <div v-else><input v-model="form.dateOfBirth" type="date" class="input" /></div>
             </div>
 
-            <div class="detail-key">Email</div>
+            <div class="detail-key"><font-awesome-icon icon="envelope" class="dkey-icon" />Email</div>
             <div class="detail-val">
               <div v-if="!editing">{{ user.email || '—' }}</div>
               <div v-else><input v-model="form.email" type="email" class="input" /></div>
             </div>
 
-            <div class="detail-key">First name</div>
+            <div class="detail-key"><font-awesome-icon icon="user" class="dkey-icon" />First name</div>
             <div class="detail-val">
               <div v-if="!editing">{{ user.firstName || '—' }}</div>
               <div v-else><input v-model="form.firstName" class="input" /></div>
             </div>
 
-            <div class="detail-key">Last name</div>
+            <div class="detail-key"><font-awesome-icon icon="user" class="dkey-icon" />Last name</div>
             <div class="detail-val">
               <div v-if="!editing">{{ user.lastName || '—' }}</div>
               <div v-else><input v-model="form.lastName" class="input" /></div>
             </div>
 
-            <div class="detail-key">National ID</div>
+            <div class="detail-key"><font-awesome-icon icon="id-card" class="dkey-icon" />National ID</div>
             <div class="detail-val">
               <div v-if="!editing">{{ user.nationalID || '—' }}</div>
               <div v-else><input v-model="form.nationalID" class="input" /></div>
             </div>
 
-            <div class="detail-key">Phone number</div>
+            <div class="detail-key"><font-awesome-icon icon="phone" class="dkey-icon" />Phone number</div>
             <div class="detail-val">
               <div v-if="!editing">{{ user.phoneNumber || '—' }}</div>
               <div v-else><input v-model="form.phoneNumber" class="input" /></div>
@@ -94,12 +93,12 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import api from '../services/api'
+import { useUpdateUser } from '../composables/useAuth'
+import auth from '../services/auth'
 
 const user = ref<any | null>(null)
 const editing = ref(false)
 const form = ref<any>({})
-const saving = ref(false)
 const confirming = ref(false)
 const confirmPassword = ref('')
 const profileError = ref('')
@@ -108,87 +107,64 @@ onMounted(() => {
   try { const raw = localStorage.getItem('user'); if (raw) user.value = JSON.parse(raw) } catch { user.value = null }
 })
 
+const { mutate: updateUser, isPending: saving } = useUpdateUser()
+
 function startEdit() {
   editing.value = true
   form.value = {
-    dateOfBirth: user.value?.dateOfBirth || '',
-    email: user.value?.email || '',
-    firstName: user.value?.firstName || '',
-    lastName: user.value?.lastName || '',
-    nationalID: user.value?.nationalID || '',
-    phoneNumber: user.value?.phoneNumber || '',
+    dateOfBirth: user.value?.dateOfBirth ?? '',
+    email: user.value?.email ?? '',
+    firstName: user.value?.firstName ?? '',
+    lastName: user.value?.lastName ?? '',
+    nationalID: user.value?.nationalID ?? '',
+    phoneNumber: user.value?.phoneNumber ?? '',
   }
 }
 
-function cancel() {
-  editing.value = false
-  form.value = {}
-}
+function cancel() { editing.value = false; form.value = {} }
 
-async function save() {
-  profileError.value = ''
-  saving.value = true
-  confirming.value = true
-  saving.value = false
-}
+function save() { profileError.value = ''; confirming.value = true }
 
-function cancelConfirm() {
-  confirming.value = false
-  confirmPassword.value = ''
-}
+function cancelConfirm() { confirming.value = false; confirmPassword.value = '' }
 
-async function doSave() {
-  if (!confirmPassword.value) {
-    alert('Please enter your password to confirm')
-    return
-  }
-  saving.value = true
-  const resolvedUuid = user.value?.uuid || null
-  if (!resolvedUuid) {
-    profileError.value = 'User ID (uuid) is required for update.'
-    saving.value = false
-    return
-  }
-  const payload: any = {
-    uuid: resolvedUuid,
-    firstName: form.value.firstName || null,
-    lastName: form.value.lastName || null,
-    email: form.value.email || null,
-    phoneNumber: form.value.phoneNumber || null,
-    nationalID: form.value.nationalID || null,
-    password: confirmPassword.value || null,
-    role: (user.value && user.value.role) || 'USER',
-    dateOfBirth: form.value.dateOfBirth || null,
-  }
-  try {
-    const res = await api.put('/user/update', payload)
-    const saved = res?.data?.user || res?.data || null
-    if (saved) { user.value = saved; 
-      try { localStorage.setItem('user', JSON.stringify(saved)) } catch { } }
-    else { user.value = {
-      ...(user.value || {}), 
-      dateOfBirth: form.value.dateOfBirth, 
-      email: form.value.email, 
-      firstName: form.value.firstName, 
-      lastName: form.value.lastName, 
-      nationalID: form.value.nationalID, 
-      phoneNumber: form.value.phoneNumber 
-    }; 
-      try { localStorage.setItem('user', JSON.stringify(user.value)) } catch { } }
-    editing.value = false; confirming.value = false; confirmPassword.value = ''
-  } catch (e: any) {
-    let msg = 'Failed to save profile'
-    try { const resp = e?.response?.data; if (resp) msg = typeof resp === 'string' ? resp : (resp.message || resp.error || JSON.stringify(resp)) } catch { }
-    const status = e?.response?.status
-    profileError.value = status ? `Server ${status}: ${msg}` : msg
-  } finally { saving.value = false }
+function doSave() {
+  if (!confirmPassword.value) { alert('Please enter your password to confirm'); return }
+  const uuid = user.value?.uuid ?? null
+  if (!uuid) { profileError.value = 'User ID (uuid) is required for update.'; return }
+  updateUser(
+    {
+      uuid,
+      firstName: form.value.firstName || null,
+      lastName: form.value.lastName || null,
+      email: form.value.email || null,
+      phoneNumber: form.value.phoneNumber || null,
+      nationalID: form.value.nationalID || null,
+      password: confirmPassword.value || null,
+      role: user.value?.role ?? 'USER',
+      dateOfBirth: form.value.dateOfBirth || null,
+    },
+    {
+      onSuccess: (saved) => {
+        user.value = saved ?? { ...user.value, ...form.value }
+        editing.value = false
+        confirming.value = false
+        confirmPassword.value = ''
+      },
+      onError: (err: any) => {
+        const resp = err?.response?.data
+        profileError.value = resp
+          ? (typeof resp === 'string' ? resp : (resp.message ?? resp.error ?? JSON.stringify(resp)))
+          : 'Failed to save profile'
+      },
+    }
+  )
 }
 
 function goBack() { window.history.back() }
 
 function signOut() {
-  try { localStorage.removeItem('token'); localStorage.removeItem('user') } catch (err) {  }
-  window.location.href = '/login'
+  auth.clearAuth()
+  window.location.replace('/login')
 }
 </script>
 
@@ -305,6 +281,16 @@ function signOut() {
   font-size:13px;
   font-weight:600;
   color:#475569;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.dkey-icon{
+  color:var(--capitec-blue);
+  opacity:0.8;
+  font-size:12px;
+  flex-shrink:0;
 }
 
 .detail-val{

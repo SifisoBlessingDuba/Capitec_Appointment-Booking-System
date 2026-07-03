@@ -31,7 +31,15 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/user/create",
                     "/user/login",
+                    "/user/request-otp",
+                    "/user/reset-password",
                     "/email/send"
+                ).permitAll()
+                .requestMatchers(
+                    org.springframework.http.HttpMethod.GET,
+                    "/branch/**",
+                    "/service/**",
+                    "/timeslot/**"
                 ).permitAll()
                 .anyRequest().authenticated()
             )

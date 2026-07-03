@@ -2,14 +2,14 @@
   <div class="modal-backdrop" @click.self="close">
     <div class="modal">
       <header class="modal-header">
-            <h3>{{ branch?.branchName }} (470010)<small style="font-weight:400;opacity:0.7"></small></h3>
-        <button class="close" @click="close">×</button>
+            <h3>{{ branch?.branchName }}<small style="font-weight:400;opacity:0.7"></small></h3>
+        <button class="close" @click="close"><font-awesome-icon icon="xmark" /></button>
       </header>
       <div class="modal-body">
-            <p><strong>Address:</strong> {{ branch?.address }}</p>
-            <p><strong>Email:</strong> {{ branch?.email  }}</p>
-            <p><strong>Phone:</strong> {{ branch?.phoneNumber }}</p>
-            <p v-if="branch?.nextAvailable"><strong>Next available:</strong> {{ branch?.nextAvailable }}</p>
+            <p><font-awesome-icon icon="location-dot" class="info-icon" /><strong>{{ branch?.address }}</strong></p>
+            <p><font-awesome-icon icon="envelope" class="info-icon" />{{ branch?.email }}</p>
+            <p><font-awesome-icon icon="phone" class="info-icon" />{{ branch?.phoneNumber }}</p>
+            <p v-if="branch?.nextAvailable"><font-awesome-icon icon="clock" class="info-icon" /><strong>Next available:</strong> {{ branch?.nextAvailable }}</p>
                     <div style="margin-top:8px">
                       <strong>Operating hours:</strong>
                       <div v-if="hoursList && hoursList.length">
@@ -24,7 +24,7 @@
       </div>
       <footer class="modal-footer">
         <button class="btn secondary" @click="close">Close</button>
-        <button class="btn primary" @click="book">Book appointment</button>
+        <button class="btn primary" @click="book"><font-awesome-icon icon="calendar-plus" style="margin-right:7px" />Book appointment</button>
       </footer>
     </div>
   </div>
@@ -50,33 +50,33 @@ const emit = defineEmits<{
 
 import { computed } from 'vue'
 
-const branchId = computed(() => (props.branch as any)?.branchId || '')
-const hoursList = computed(() => {
-  const b = props.branch as any
-  if (!b) return []
-  let raw: any = b.operatingHours || b.workingHours || b.hours || b.openingHours || null
 
-  const dayShort = (d: string) => {
-    if (!d) return ''
+const hoursList = computed(() => {
+  const branchData = props.branch as any
+  if (!branchData) return []
+  let raw: any = branchData.operatingHours || branchData.workingHours || branchData.hours || branchData.openingHours || null
+
+  const dayShort = (rawDay: string) => {
+    if (!rawDay) return ''
     const map: Record<string,string> = {
       MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun'
     }
-    const key = String(d).toUpperCase()
-    return map[key] || (String(d).slice(0,3))
+    const key = String(rawDay).toUpperCase()
+    return map[key] || (String(rawDay).slice(0,3))
   }
 
   if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'object') {
-    return raw.map((it: any) => {
-      const d = it.dayOfWeek || it.day || it.day_of_week || ''
-      const open = (it.open || it.openTime || it.start || '')
-      const close = (it.close || it.closeTime || it.end || '')
+    return raw.map((hoursEntry: any) => {
+      const dayName = hoursEntry.dayOfWeek || hoursEntry.day || hoursEntry.day_of_week || ''
+      const open = (hoursEntry.open || hoursEntry.openTime || hoursEntry.start || '')
+      const close = (hoursEntry.close || hoursEntry.closeTime || hoursEntry.end || '')
       const openShort = String(open).slice(0,5)
       const closeShort = String(close).slice(0,5)
-      return `${dayShort(d)}: ${openShort}${openShort && closeShort ? ' - ' + closeShort : ''}`.trim()
+      return `${dayShort(dayName)}: ${openShort}${openShort && closeShort ? ' - ' + closeShort : ''}`.trim()
     })
   }
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    return Object.entries(raw).map(([day, val]) => `${day}: ${val}`)
+    return Object.entries(raw).map(([day, hours]) => `${day}: ${hours}`)
   }
   if (Array.isArray(raw)) return raw.map(String)
   if (raw) return [String(raw)]
@@ -171,6 +171,16 @@ function book() {
 
 .modal-body p{
   margin:0 0 10px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.info-icon{
+  color:var(--capitec-blue);
+  opacity:0.85;
+  font-size:12px;
+  flex-shrink:0;
 }
 
 .modal-body strong{

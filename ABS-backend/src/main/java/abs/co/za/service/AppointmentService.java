@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -16,11 +17,14 @@ import java.util.stream.Collectors;
 @Service
 public class AppointmentService implements IAppointmentService {
 
+    private static final DateTimeFormatter EMAIL_FMT = DateTimeFormatter.ofPattern("EEE dd MMM yyyy HH:mm");
+
     private final IAppointmentRepository appointmentRepository;
     private final ITimeSlotRepository timeSlotRepository;
     private final IUserRepository userRepository;
     private final IBranchRepository branchRepository;
     private final IServiceRepository serviceRepository;
+    private final EmailService emailService;
 
     @Autowired
     public AppointmentService(
@@ -28,13 +32,15 @@ public class AppointmentService implements IAppointmentService {
             ITimeSlotRepository timeSlotRepository,
             IUserRepository userRepository,
             IBranchRepository branchRepository,
-            IServiceRepository serviceRepository
+            IServiceRepository serviceRepository,
+            EmailService emailService
     ) {
         this.appointmentRepository = appointmentRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.userRepository = userRepository;
         this.branchRepository = branchRepository;
         this.serviceRepository = serviceRepository;
+        this.emailService = emailService;
     }
 
     @Override
@@ -47,6 +53,7 @@ public class AppointmentService implements IAppointmentService {
             throw new IllegalArgumentException("Cannot select a timeslot in the past.");
         }
         Appointment saved = appointmentRepository.save(appointment);
+        sendConfirmationEmail(saved);
         return mapToResponseDto(saved);
     }
 
@@ -61,11 +68,15 @@ public class AppointmentService implements IAppointmentService {
         String newSlotId = dto.getTimeSlotId();
         TimeSlot newSlot = null;
         if (newSlotId != null && !newSlotId.isBlank()) {
-            
-            newSlot = timeSlotRepository.findByIdAndIsAvailableTrue(newSlotId).orElse(null);
-            
-            if (newSlot == null) {
-                throw new IllegalStateException("New TimeSlot not available");
+            // Keeping the same slot: skip the availability check — it is already marked
+            // false because it belongs to this appointment.
+            if (existing.getTimeSlot() != null && newSlotId.equals(existing.getTimeSlot().getId())) {
+                newSlot = existing.getTimeSlot();
+            } else {
+                newSlot = timeSlotRepository.findByIdAndIsAvailableTrue(newSlotId).orElse(null);
+                if (newSlot == null) {
+                    throw new IllegalStateException("New TimeSlot not available");
+                }
             }
         } else {
             
@@ -101,16 +112,23 @@ public class AppointmentService implements IAppointmentService {
         }
 
         
+        if (dto.getBranchId() != null && !dto.getBranchId().isBlank()) {
+            Branch newBranch = branchRepository.findById(dto.getBranchId())
+                    .orElseThrow(() -> new IllegalArgumentException("Branch not found"));
+            existing.setBranch(newBranch);
+        }
+
+        if (dto.getServiceId() != null && !dto.getServiceId().isBlank()) {
+            abs.co.za.domain.Service newService = serviceRepository.findById(dto.getServiceId())
+                    .orElseThrow(() -> new IllegalArgumentException("Service not found"));
+            existing.setService(newService);
+        }
+
         if (dto.getReason() != null) existing.setReason(dto.getReason());
 
         Appointment saved = appointmentRepository.save(existing);
         return mapToResponseDto(saved);
     }
-
-        
-        public AppointmentResponseDto update(AppointmentRequestDto dto) {
-            throw new IllegalArgumentException("Appointment id is required for update.");
-        }
 
     @Override
     public AppointmentResponseDto findById(String id) {
@@ -144,7 +162,30 @@ public class AppointmentService implements IAppointmentService {
             timeSlotRepository.save(ts);
         }
         
+        String userEmail = existing.getUser() != null ? existing.getUser().getEmail() : null;
+        String firstName = existing.getUser() != null ? existing.getUser().getFirstName() : "";
+        String branchName = existing.getBranch() != null ? existing.getBranch().getBranchName() : "";
+        String startTime = existing.getTimeSlot() != null ? existing.getTimeSlot().getStartTime().format(EMAIL_FMT) : "";
         appointmentRepository.deleteById(appointmentId);
+        if (userEmail != null) {
+            emailService.sendBookingCancellation(userEmail, firstName, branchName, startTime);
+        }
+    }
+
+    private void sendConfirmationEmail(Appointment appt) {
+        if (appt.getUser() == null || appt.getUser().getEmail() == null) return;
+        String start = appt.getTimeSlot() != null ? appt.getTimeSlot().getStartTime().format(EMAIL_FMT) : "";
+        String end   = appt.getTimeSlot() != null ? appt.getTimeSlot().getEndTime().format(EMAIL_FMT) : "";
+        emailService.sendBookingConfirmation(
+            appt.getUser().getEmail(),
+            appt.getUser().getFirstName(),
+            appt.getBranch() != null ? appt.getBranch().getBranchName() : "",
+            appt.getBranch() != null ? appt.getBranch().getAddress() : "",
+            appt.getService() != null ? appt.getService().getName() : "",
+            start,
+            end,
+            appt.getReason()
+        );
     }
 
     private Appointment mapToDomain(AppointmentRequestDto dto) {

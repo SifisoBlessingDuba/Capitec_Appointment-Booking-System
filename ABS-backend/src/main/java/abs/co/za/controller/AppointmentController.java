@@ -4,6 +4,8 @@ import abs.co.za.dto.appointmentDto.AppointmentRequestDto;
 import abs.co.za.dto.appointmentDto.AppointmentResponseDto;
 import abs.co.za.service.AppointmentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -39,8 +41,9 @@ public class AppointmentController {
     }
 
     @DeleteMapping("/delete-by/{id}")
-    public void deleteById(@PathVariable String id) {
-    appointmentService.deleteById(id);
+    public ResponseEntity<Void> deleteById(@PathVariable String id) {
+        appointmentService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/user/{userId}")

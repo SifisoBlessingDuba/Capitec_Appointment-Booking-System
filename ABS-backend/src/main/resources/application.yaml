@@ -1,14 +1,14 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/ABS_DB?createDatabaseIfNotExist=true
-    username: postgres
-    password: password
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ABS_DB}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:password}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -16,22 +16,24 @@ spring:
 
   security:
     user:
-      name: admin
-      password: admin123
+      name: ${SPRING_SECURITY_USER:admin}
+      password: ${SPRING_SECURITY_PASSWORD:admin123}
 
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: SifisoDuba@gmail.com
-    password: ohvp fqqw xxsq ttrz
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:SifisoDuba@gmail.com}
+    password: ${MAIL_PASSWORD:ohvp fqqw xxsq ttrz}
     properties:
       mail:
         smtp:
           auth: true
           starttls:
             enable: true
+            required: true
+          ssl:
+            trust: "*"
 
-# JWT configuration - set a stable secret in production via env var or external config
 jwt:
-  # NOTE: replace this with a secure value in production
-  secret: "ChangeThisDevSecretToAStrongRandomValue"
+  secret: ${JWT_SECRET:ChangeThisDevSecretToAStrongRandomValue}
+  expiration-ms: ${JWT_EXPIRATION_MS:36000000}

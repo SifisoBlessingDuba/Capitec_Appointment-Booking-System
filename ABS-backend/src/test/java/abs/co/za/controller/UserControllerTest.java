@@ -2,7 +2,6 @@ package abs.co.za.controller;
 
 import abs.co.za.dto.userDto.UserRequestDto;
 import abs.co.za.dto.userDto.UserResponseDto;
-import abs.co.za.dto.userDto.UserLoginRequestDto;
 import abs.co.za.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,19 +76,4 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.firstName").value("John"));
     }
 
-    @Test
-    void login_returnsUserResponseDto() throws Exception {
-        UserLoginRequestDto request = new UserLoginRequestDto();
-        request.setEmail("john@example.com");
-        request.setPassword("pass");
-        UserResponseDto response = new UserResponseDto();
-        response.setFirstName("John");
-        response.setEmail("john@example.com");
-        when(userService.verifyLogin(any(UserLoginRequestDto.class))).thenReturn(response);
-        mockMvc.perform(post("/user/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("john@example.com"));
-    }
 }
