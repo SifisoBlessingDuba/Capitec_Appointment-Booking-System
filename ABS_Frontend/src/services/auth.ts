@@ -12,7 +12,7 @@ function parseJwt(token: string | null): Record<string, any> | null {
         if (parts.length < 2) return null
         const payload = parts[1] || ''
         const b64 = payload.replace(/-/g, '+').replace(/_/g, '/')
-        const json = decodeURIComponent(atob(b64).split('').map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))
+        const json = decodeURIComponent(atob(b64).split('').map((char) => '%' + ('00' + char.charCodeAt(0).toString(16)).slice(-2)).join(''))
         return JSON.parse(json)
     } catch {
         return null
@@ -22,7 +22,7 @@ function parseJwt(token: string | null): Record<string, any> | null {
 function getToken(): string | null { try { return localStorage.getItem(TOKEN_KEY) } catch { return null } }
 function setToken(token: string | null) { try { if (token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY) } catch { } }
 function getUser(): UserObj { try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null') } catch { return null } }
-function setUser(u: UserObj) { try { if (u) localStorage.setItem(USER_KEY, JSON.stringify(u)); else localStorage.removeItem(USER_KEY) } catch { } }
+function setUser(user: UserObj) { try { if (user) localStorage.setItem(USER_KEY, JSON.stringify(user)); else localStorage.removeItem(USER_KEY) } catch { } }
 function clearAuth() { try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY) } catch { }; clearAutoLogout() }
 
 function isAuthenticated(): boolean {

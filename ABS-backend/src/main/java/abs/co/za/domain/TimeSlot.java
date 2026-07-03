@@ -23,7 +23,7 @@ public class TimeSlot {
     @JoinColumn(name = "branch_id")
     private Branch branch;
 
-    @OneToOne(mappedBy = "timeSlot", cascade = CascadeType.ALL)
+    @OneToOne(mappedBy = "timeSlot")
     private Appointment appointment;
 
     public void setIsAvailable(boolean isAvailable) {

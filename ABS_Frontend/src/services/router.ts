@@ -8,12 +8,14 @@ import Profile from '../components/Profile.vue'
 import ForgotPassword from '../components/ForgotPassword.vue'
 
 const routes = [
-    { path: '/', component: Landing },
+    { path: '/', redirect: '/home' },
+    { path: '/home', component: Landing },
     { path: '/login', component: Login },
     { path: '/signup', component: Signup },
     { path: '/appointments', component: ViewMyAppointments },
     { path: '/profile', component: Profile },
     { path: '/forgot', component: ForgotPassword },
+    { path: '/:pathMatch(.*)*', redirect: '/home' },
 ]
 
 const router = createRouter({
@@ -21,12 +23,11 @@ const router = createRouter({
     routes,
 })
 
-const publicPaths = ['/login', '/signup', '/appointments', '/forgot', '/profile']
+const publicPaths = ['/login', '/signup', '/forgot']
 router.beforeEach((to, _from, next) => {
-    const token = auth.getToken()
-    let hasUser = false
-    try { const u = auth.getUser(); hasUser = !!(u && (u.userId || u.id || u._id || u.UUID || u.uuid)) } catch { hasUser = false }
-    if (!token && !hasUser && !publicPaths.includes(to.path)) return next('/login')
+    const isAuth = auth.isAuthenticated()
+    if (isAuth && publicPaths.includes(to.path)) return next({ path: '/home', replace: true })
+    if (!isAuth && !publicPaths.includes(to.path)) return next({ path: '/login', replace: true })
     next()
 })
 

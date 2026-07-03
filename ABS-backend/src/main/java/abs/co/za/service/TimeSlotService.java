@@ -105,16 +105,21 @@ public class TimeSlotService implements ITimeSlotService {
     public List<TimeSlotResponseDto> getAvailableTimeSlotsForBranch(String branchId, int daysAhead) {
         Branch branch = branchRepository.findById(branchId)
                 .orElseThrow(() -> new IllegalArgumentException("Branch not found"));
+
+        java.util.Set<LocalDateTime> bookedStartTimes = timeSlotRepository.findByBranch_BranchID(branchId)
+                .stream()
+                .filter(ts -> !ts.isAvailable())
+                .map(TimeSlot::getStartTime)
+                .collect(java.util.stream.Collectors.toSet());
+
         List<TimeSlotResponseDto> availableSlots = new ArrayList<>();
         LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
         for (int i = 0; i < daysAhead; i++) {
             LocalDate date = today.plusDays(i);
             List<TimeSlot> generatedSlots = abs.co.za.util.TimeSlotGenerator.generateTimeSlotsForBranch(branch, date);
             for (TimeSlot slot : generatedSlots) {
-                
-                boolean isBooked = timeSlotRepository.findByBranch_BranchID(branchId).stream()
-                        .anyMatch(ts -> ts.getStartTime().equals(slot.getStartTime()) && !ts.isAvailable());
-                if (!isBooked && slot.getStartTime().isAfter(LocalDateTime.now())) {
+                if (slot.getStartTime().isAfter(now) && !bookedStartTimes.contains(slot.getStartTime())) {
                     availableSlots.add(mapToResponseDto(slot));
                 }
             }

@@ -1,0 +1,18 @@
+{
+  "sessionId": "",
+  "sessionStart": "2026-06-30T13:42:17.242Z",
+  "promptCount": 5,
+  "toolCalls": {
+    "read": 26,
+    "write": 7,
+    "edit": 26,
+    "bash": 3,
+    "task": 0,
+    "grep": 0,
+    "glob": 0,
+    "other": 0
+  },
+  "totalCalls": 62,
+  "errors": 0,
+  "lastActivity": "2026-06-30T14:28:41.026Z"
+}

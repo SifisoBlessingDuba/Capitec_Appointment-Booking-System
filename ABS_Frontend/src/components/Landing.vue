@@ -7,8 +7,8 @@
       </div>
       <div class="profile-area" v-if="user">
         <div class="profile-info">
-          <div class="profile-initial" @click="goProfile">{{ displayName ? displayName.charAt(0).toUpperCase() : 'U' }}</div>
-          <div class="profile-name" @click="goProfile">{{ displayName }}</div>
+          <div class="profile-initial" @click="goProfile" title="My Profile">{{ displayName ? displayName.charAt(0).toUpperCase() : 'U' }}</div>
+          <div class="profile-name" @click="goProfile"><font-awesome-icon icon="user" style="margin-right:5px;opacity:0.7" />{{ displayName }}</div>
         </div>
       </div>
       <div class="profile-area" v-else>
@@ -21,10 +21,10 @@
         <p class="hero-sub">Search branches, view details and available slots, then book a convenient time.</p>
         <div class="search-row">
           <input v-model="query" placeholder="Search by suburb or branch name" class="search-input" />
-          <button class="btn primary" @click="onSearch">Search</button>
+          <button class="btn primary search-btn" @click="onSearch" title="Search"><font-awesome-icon icon="magnifying-glass" /></button>
         </div>
         <div style="margin-top:12px">
-          <button class="btn primary" @click="navigateToAppointments()">View my appointments</button>
+          <button class="btn primary" @click="navigateToAppointments()"><font-awesome-icon icon="calendar-days" style="margin-right:7px" />View my appointments</button>
         </div>
       </div>
       <div class="hero-visual">
@@ -34,11 +34,11 @@
     <section id="features" class="features">
       <h3 class="section-title">All branches</h3>
       <div class="branch-grid">
-  <div v-for="branch in filteredBranches" :key="branch.branchId" class="branch-card">
+        <div v-for="branch in pagedBranches" :key="branch.branchId" class="branch-card">
           <div class="branch-left">
             <h4 class="branch-name">{{ branch.branchName }}</h4>
-            <div class="muted">{{ branch.address }}</div>
-            <div class="muted" style="margin-top:8px"><strong>Phone:</strong> {{ branch.phoneNumber }}  • <strong>Email:</strong>  {{ branch.email }}</div>
+            <div class="muted"><font-awesome-icon icon="location-dot" class="card-icon" />{{ branch.address }}</div>
+            <div class="muted" style="margin-top:8px"><font-awesome-icon icon="phone" class="card-icon" />{{ branch.phoneNumber }}&nbsp;&nbsp;<font-awesome-icon icon="envelope" class="card-icon" style="margin-left:4px" />{{ branch.email }}</div>
           </div>
           <div class="branch-right">
             <div class="slots">Next available: <strong>{{ branch.nextAvailable }}</strong></div>
@@ -49,8 +49,19 @@
           </div>
         </div>
       </div>
-      <div v-if="filteredBranches.length === 0" style="margin-top:12px">No matching branches found.</div>
-      
+      <div v-if="isLoading" style="margin-top:12px">Loading branches…</div>
+      <div v-else-if="isError" style="margin-top:12px;color:#b00020">Failed to load branches.</div>
+      <div v-else-if="filteredBranches.length === 0" style="margin-top:12px">No matching branches found.</div>
+
+      <div v-if="totalPages > 1" class="pagination">
+        <button class="page-btn" :disabled="currentPage === 0" @click="currentPage--" title="Previous">
+          <font-awesome-icon icon="chevron-left" />
+        </button>
+        <span class="page-info">{{ currentPage + 1 }} / {{ totalPages }}</span>
+        <button class="page-btn" :disabled="currentPage >= totalPages - 1" @click="currentPage++" title="Next">
+          <font-awesome-icon icon="chevron-right" />
+        </button>
+      </div>
     </section>
 
     <footer class="site-footer">
@@ -76,95 +87,79 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import BranchView from './BranchView.vue'
 import BookAppointment from './BookAppointment.vue'
 import ViewMyAppointments from './ViewMyAppointments.vue'
-import { ref as ref2 } from 'vue'
-import api from '../services/api'
-
-interface Branch {
-  branchId?: string
-  branchName?: string
-  address?: string
-  email?: string
-  phoneNumber?: string
-  timeSlots?: Array<{ slot: string; available: boolean }>
-  workingHours?: string[]
-  nextAvailable?: string
-}
+import { useBranches } from '../composables/useBranches'
+import type { Branch } from '../api/branches'
 
 const query = ref('')
+
 const user = ref<any | null>(null)
 try {
   const raw = localStorage.getItem('user')
   if (raw) user.value = JSON.parse(raw)
-} catch (err) { user.value = null }
+} catch { user.value = null }
 
 const displayName = computed(() => {
   if (!user.value) return ''
-  return user.value.firstName + ' ' + (user.value.lastName || 'User') 
+  return `${user.value.firstName} ${user.value.lastName ?? 'User'}`
 })
 
-const branches = ref<Branch[]>([])
-const fallbackBranches: Branch[] = [
-]
-
-async function loadBranches() {
-  try {
-    const res = await api.get('/branch/find-all')
-    const items = Array.isArray(res?.data) ? res.data : (res.data?.branches || [])
-    branches.value = items
-  } catch (err) { branches.value = fallbackBranches }
-}
-
-onMounted(() => { loadBranches() })
+const { data: branches, isLoading, isError } = useBranches()
 
 const filteredBranches = computed(() => {
   const q = query.value.trim().toLowerCase()
-  if (!q) return branches.value
-  return branches.value.filter(b => ((b.branchName || '') + ' ' + (b.email || '') + ' ' + (b.address || '')).toLowerCase().includes(q))
+  if (!q) return branches.value ?? []
+  return (branches.value ?? []).filter((branch) =>
+    `${branch.branchName} ${branch.email} ${branch.address}`.toLowerCase().includes(q)
+  )
 })
 
-function onSearch() {
-}
+const PAGE_SIZE = 6
+const currentPage = ref(0)
 
-const selectedBranch = ref2<Branch | null>(null)
-const showModal = ref2(false)
-const showBookModal = ref2(false)
-const bookSelected = ref2<Branch | null>(null)
-const showAppointments = ref2(false)
+watch(query, () => { currentPage.value = 0 })
+
+const totalPages = computed(() => Math.ceil(filteredBranches.value.length / PAGE_SIZE))
+
+const pagedBranches = computed(() => {
+  const start = currentPage.value * PAGE_SIZE
+  return filteredBranches.value.slice(start, start + PAGE_SIZE)
+})
+
+const selectedBranch = ref<Branch | null>(null)
+const showModal = ref(false)
+const showBookModal = ref(false)
+const bookSelected = ref<Branch | null>(null)
+const showAppointments = ref(false)
 const confirmation = ref<any | null>(null)
 
-function viewBranch(b: Branch) {
-  selectedBranch.value = b
+function viewBranch(branch: Branch) {
+  selectedBranch.value = branch
   showModal.value = true
 }
 
-function bookBranch(b: Branch) {
-  
+function bookBranch(branch: Branch) {
   showModal.value = false
-  bookSelected.value = b
+  bookSelected.value = branch
   showBookModal.value = true
 }
 
 function handleBooked(p: any) {
   showBookModal.value = false
-  
-  if (p && (p.branchName || p.time)) {
-    confirmation.value = p
-  } else {
-    confirmation.value = { branchName: p.branchId || '', time: p.timeSlotId || '', reason: p.reason || '' }
-  }
+  confirmation.value = p?.branchName || p?.time
+    ? p
+    : { branchName: p?.branchId ?? '', time: p?.timeSlotId ?? '', reason: p?.reason ?? '' }
 }
 
-function goProfile() {
-  window.location.href = '/profile'
-}
+import { useRouter } from 'vue-router'
+const router = useRouter()
 
-function navigateToAppointments() {
-  window.location.href = '/appointments'
-}
+function onSearch() {}
+function goProfile() { router.push('/profile') }
+function navigateToAppointments() { router.push('/appointments') }
 </script>
 
 <style scoped>
@@ -299,6 +294,18 @@ function navigateToAppointments() {
   border:none;
 }
 
+.search-btn{
+  padding:12px 16px;
+  min-width:44px;
+}
+
+.card-icon{
+  margin-right:5px;
+  color:var(--capitec-blue);
+  opacity:0.8;
+  font-size:11px;
+}
+
 .btn.secondary{
   background:#fff;
   border:1px solid var(--border);
@@ -367,6 +374,48 @@ function navigateToAppointments() {
 .card-actions{
   display:flex;
   gap:10px;
+}
+
+.pagination{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  margin-top:28px;
+}
+
+.page-btn{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:#fff;
+  color:var(--text);
+  font-size:14px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:background .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.page-btn:hover:not(:disabled){
+  background:var(--capitec-blue-soft);
+  border-color:var(--capitec-blue);
+  color:var(--capitec-blue);
+}
+
+.page-btn:disabled{
+  opacity:0.35;
+  cursor:default;
+}
+
+.page-info{
+  font-size:14px;
+  font-weight:600;
+  color:var(--muted);
+  min-width:52px;
+  text-align:center;
 }
 
 .site-footer{

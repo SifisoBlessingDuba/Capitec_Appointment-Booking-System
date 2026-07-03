@@ -12,6 +12,9 @@ COPY src ./src
 RUN mvn package -DskipTests -q
 
 FROM eclipse-temurin:17-jre AS runtime
+RUN apt-get update -qq && apt-get install -y --no-install-recommends ca-certificates && \
+    update-ca-certificates && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /workspace/target/*.jar ./app.jar
 
