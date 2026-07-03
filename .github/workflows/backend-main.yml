@@ -8,6 +8,10 @@ on:
       - 'ABS-backend/**'
       - '.github/workflows/backend-main.yml'
 
+permissions:
+  contents: read
+  actions: write
+
 defaults:
   run:
     working-directory: ABS-backend
