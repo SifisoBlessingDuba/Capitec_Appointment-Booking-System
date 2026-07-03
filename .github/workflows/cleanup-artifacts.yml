@@ -1,0 +1,50 @@
+name: Cleanup — Artifacts
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  purge:
+    name: Purge Old Artifacts
+    runs-on: self-hosted
+
+    steps:
+      - name: Delete all artifacts older than 1 day
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+            let page = 1;
+            let deleted = 0;
+
+            while (true) {
+              const { data } = await github.rest.actions.listArtifactsForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                per_page: 100,
+                page,
+              });
+
+              if (data.artifacts.length === 0) break;
+
+              for (const artifact of data.artifacts) {
+                if (new Date(artifact.created_at).getTime() < cutoff) {
+                  await github.rest.actions.deleteArtifact({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    artifact_id: artifact.id,
+                  });
+                  deleted++;
+                }
+              }
+
+              if (data.artifacts.length < 100) break;
+              page++;
+            }
+
+            console.log(`Deleted ${deleted} artifact(s).`);
