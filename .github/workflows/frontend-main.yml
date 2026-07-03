@@ -64,9 +64,10 @@ jobs:
       - name: Upload build artefact
         uses: actions/upload-artifact@v4
         with:
-          name: frontend-dist-${{ github.sha }}
+          name: frontend-dist
           path: ABS_Frontend/dist/
           retention-days: 3
+          overwrite: true
 
   docker:
     name: Docker Build Check
