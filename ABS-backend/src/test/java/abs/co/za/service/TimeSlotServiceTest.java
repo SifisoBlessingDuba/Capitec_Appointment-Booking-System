@@ -1,8 +1,11 @@
 package abs.co.za.service;
 
+import abs.co.za.domain.Branch;
 import abs.co.za.domain.TimeSlot;
+import abs.co.za.domain.WorkingHour;
 import abs.co.za.dto.timeSlotDto.TimeSlotRequestDto;
 import abs.co.za.dto.timeSlotDto.TimeSlotResponseDto;
+import abs.co.za.repository.IBranchRepository;
 import abs.co.za.repository.ITimeSlotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,9 +13,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +28,9 @@ import static org.mockito.Mockito.*;
 class TimeSlotServiceTest {
     @Mock
     private ITimeSlotRepository timeSlotRepository;
+
+    @Mock
+    private IBranchRepository branchRepository;
 
     @InjectMocks
     private TimeSlotService timeSlotService;
@@ -32,10 +42,23 @@ class TimeSlotServiceTest {
 
     @Test
     void save_validDto_returnsResponseDto() {
+        LocalDateTime start = LocalDateTime.now();
+        LocalDateTime end = start.plusHours(1);
+
+        List<WorkingHour> allDay = Arrays.stream(DayOfWeek.values())
+                .map(d -> new WorkingHour(d.name(), LocalTime.of(0, 0), LocalTime.of(23, 59)))
+                .collect(Collectors.toList());
+        Branch branch = Branch.builder()
+                .branchID("branch-1")
+                .branchName("Test Branch")
+                .workingHours(allDay)
+                .build();
+
         TimeSlotRequestDto dto = TimeSlotRequestDto.builder()
-                .startTime(LocalDateTime.now())
-                .endTime(LocalDateTime.now().plusHours(1))
+                .startTime(start)
+                .endTime(end)
                 .isAvailable(true)
+                .branchId("branch-1")
                 .build();
         TimeSlot timeSlot = TimeSlot.builder()
                 .id("id-1")
@@ -43,6 +66,7 @@ class TimeSlotServiceTest {
                 .endTime(dto.getEndTime())
                 .isAvailable(dto.getIsAvailable())
                 .build();
+        when(branchRepository.findById("branch-1")).thenReturn(Optional.of(branch));
         when(timeSlotRepository.save(any(TimeSlot.class))).thenReturn(timeSlot);
         TimeSlotResponseDto response = timeSlotService.save(dto);
         assertNotNull(response);

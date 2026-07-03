@@ -18,14 +18,14 @@ class UserFactoryTest {
                 .lastName("Duba")
                 .email("sifiso@gmail.com")
                 .phoneNumber("0835551234")
-                .nationalID("9901011234567")
+                .nationalID("9901011234087")
                 .dateOfBirth(LocalDate.now().minusYears(20))
                 .password("Sifiso@1234")
                 .role("USER")
                 .build();
-        
+
         User user = UserFactory.createUser(dto);
-        
+
         assertNotNull(user, "User should not be null for valid input");
         assertNotNull(user.getUuid(), "uuid should be generated");
         assertFalse(user.getUuid().isEmpty(), "uuid should not be empty");

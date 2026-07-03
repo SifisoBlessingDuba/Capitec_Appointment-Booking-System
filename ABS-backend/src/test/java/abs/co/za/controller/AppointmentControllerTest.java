@@ -43,7 +43,7 @@ class AppointmentControllerTest {
         mockMvc.perform(post("/appointment/save")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.reason").value("Consultation"));
     }
 
