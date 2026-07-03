@@ -74,6 +74,7 @@ jobs:
           name: surefire-reports-pr-${{ github.event.pull_request.number }}
           path: ABS-backend/target/surefire-reports/
           retention-days: 3
+          overwrite: true
 
   build:
     name: Build JAR

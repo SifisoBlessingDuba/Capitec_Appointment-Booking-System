@@ -71,9 +71,10 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-reports-${{ github.sha }}
+          name: surefire-reports
           path: ABS-backend/target/surefire-reports/
           retention-days: 3
+          overwrite: true
 
   build:
     name: Build JAR
@@ -107,9 +108,10 @@ jobs:
       - name: Upload JAR artefact
         uses: actions/upload-artifact@v4
         with:
-          name: backend-jar-${{ github.sha }}
+          name: backend-jar
           path: ABS-backend/target/*.jar
           retention-days: 3
+          overwrite: true
 
   docker:
     name: Docker Build Check
